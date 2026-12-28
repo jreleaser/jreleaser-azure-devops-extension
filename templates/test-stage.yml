@@ -8,21 +8,27 @@ stages:
         Linux_Node16:
           image: ubuntu-24.04
           nodeVersion: '16'
+          smokeArgs: ''
         Linux_Node20:
           image: ubuntu-24.04
           nodeVersion: '20'
+          smokeArgs: ''
         Linux_Node24:
           image: ubuntu-24.04
           nodeVersion: '24'
+          smokeArgs: '--integration'
         Windows_Node16:
           image: windows-2022
           nodeVersion: '16'
+          smokeArgs: ''
         Windows_Node20:
           image: windows-2022
           nodeVersion: '20'
+          smokeArgs: ''
         Windows_Node24:
           image: windows-2022
           nodeVersion: '24'
+          smokeArgs: '--integration'
     pool:
       vmImage: $(image)
     steps:
@@ -41,7 +47,7 @@ stages:
       inputs:
         archiveFilePatterns: '$(Pipeline.Workspace)/JReleaserExtension-vsix/jreleaser-azure-devops-extension.vsix'
         destinationFolder: '$(Agent.TempDirectory)/jreleaser-extension'
-    - script: node scripts/smoke-test-package.cjs "$(Agent.TempDirectory)/jreleaser-extension" "$(Build.ArtifactStagingDirectory)/smoke" 1.26.0
+    - script: node scripts/smoke-test-package.cjs "$(Agent.TempDirectory)/jreleaser-extension" "$(Build.ArtifactStagingDirectory)/smoke" $(smokeArgs)
       displayName: 'verify packaged Installer and Invoker'
     - publish: '$(Build.ArtifactStagingDirectory)/smoke'
       displayName: 'publish smoke logs'

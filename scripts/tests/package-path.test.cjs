@@ -8,21 +8,22 @@ const runSmoke = require('./run-smoke.cjs');
 const repo = path.resolve(__dirname, '../..');
 const isWindows = process.platform === 'win32';
 const launcher = isWindows ? 'jreleaser.cmd' : 'jreleaser';
+const expectedVersion = '1.27.0';
 
-function runPackageSmoke(t, { missingStage, executable = true, useHostPathForValidation = false } = {}) {
+function runPackageSmoke(t, { missingStage, executable = true, useHostPathForValidation = false, failOn } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jreleaser-path-test-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const packageDirectory = path.join(root, 'package');
   const calls = path.join(root, 'calls.txt');
   fs.writeFileSync(calls, '');
-  const program = label =>
+  const program = (label, failureArg = '--invalid-smoke-test-option') =>
     isWindows
-      ? `@echo off\r\necho ${label}>>"${calls}"\r\nif "%~1"=="--invalid-smoke-test-option" exit /b 2\r\necho jreleaser 1.26.0\r\n`
+      ? `@echo off\r\necho ${label}>>"${calls}"\r\nif "%~1"=="${failureArg}" exit /b 2\r\necho jreleaser ${expectedVersion}\r\n`
       : `#!${process.execPath}\nrequire('node:fs').appendFileSync(${JSON.stringify(calls)}, ${JSON.stringify(
           label + '\n',
         )});
-       if (process.argv.includes('--invalid-smoke-test-option')) process.exit(2);
-       console.log('jreleaser 1.26.0');\n`;
+       if (process.argv.includes('${failureArg}')) process.exit(2);
+       console.log('jreleaser ${expectedVersion}');\n`;
   const host = path.join(root, 'host-bin');
   fs.mkdirSync(host);
   fs.writeFileSync(path.join(host, launcher), program('host'), { mode: 0o755 });
@@ -58,7 +59,7 @@ function runPackageSmoke(t, { missingStage, executable = true, useHostPathForVal
       const bin = path.join(extracted, 'fixture-release', 'bin');
       fs.mkdirSync(bin, { recursive: true });
       if (stage !== ${JSON.stringify(missingStage)}) {
-        fs.writeFileSync(path.join(bin, ${JSON.stringify(launcher)}), ${JSON.stringify(program('installed'))},
+        fs.writeFileSync(path.join(bin, ${JSON.stringify(launcher)}), ${JSON.stringify(program('installed', failOn))},
           { mode: ${executable ? '0o755' : '0o644'} });
       }
       return extracted;
@@ -101,6 +102,15 @@ for (const stage of ['install', 'cache']) {
   });
 }
 
+test('does not publish PATH when the installed executable fails --version', t => {
+  const { result, output, calls } = runPackageSmoke(t, { failOn: '--version' });
+  assert.notEqual(result.status, 0);
+  assert.equal(calls.trim(), 'installed');
+  const log = fs.readFileSync(path.join(output, 'install.log'), 'utf8');
+  assert.match(log, /task\.complete result=Failed/);
+  assert.doesNotMatch(log, /##vso\[task\.prependpath\]/);
+});
+
 test('rejects a non-executable launcher instead of using the host PATH', { skip: isWindows }, t => {
   const { result, calls } = runPackageSmoke(t, { executable: false });
   assert.notEqual(result.status, 0);
@@ -120,6 +130,7 @@ test('uses the installed executable for cold install, cache and Invoker', t => {
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(calls, /host/);
   const summary = JSON.parse(fs.readFileSync(path.join(output, 'summary.json')));
+  assert.equal(summary.jreleaser, expectedVersion);
   assert.deepEqual(
     summary.checks.map(check => check.name),
     ['input', 'install', 'install-path', 'cache', 'cache-path', 'version', 'config', 'invalid-option'],

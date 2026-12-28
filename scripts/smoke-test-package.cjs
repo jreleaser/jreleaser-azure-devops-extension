@@ -6,10 +6,13 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { createRequire } = require('node:module');
 
-const [packageDirectory, outputDirectory, version = '1.26.0'] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const integration = args[args.length - 1] === '--integration';
+if (integration) args.pop();
+const [packageDirectory, outputDirectory, version = '1.27.0'] = args;
 assert.ok(
-  packageDirectory && outputDirectory,
-  'Usage: node scripts/smoke-test-package.cjs <unpacked-vsix> <output-directory> [jreleaser-version]',
+  packageDirectory && outputDirectory && args.length <= 3,
+  'Usage: node scripts/smoke-test-package.cjs <unpacked-vsix> <output-directory> [jreleaser-version] [--integration]',
 );
 const root = path.resolve(packageDirectory);
 const output = path.resolve(outputDirectory);
@@ -116,17 +119,21 @@ try {
   assert.ok(cached.includes(`jreleaser ${version}`));
   const inputs = installedEnvironment('cache', cached);
   const runner = path.join(invoker, 'dist/jreleaserTask.js');
-  const invoked = run('version', [runner], { ...inputs, INPUT_COMMAND: 'custom', INPUT_ARGUMENTS: '--version' });
+  function invoke(name, taskInputs, failure = false, cwd = runtime) {
+    const text = run(name, [runner], { ...inputs, ...taskInputs }, failure, cwd);
+    if (!failure) assert.match(text, /##vso\[task\.complete result=Succeeded/);
+    return text;
+  }
+
+  const invoked = invoke('version', { INPUT_COMMAND: 'custom', INPUT_ARGUMENTS: '--version' });
   assert.ok(invoked.includes(`jreleaser ${version}`));
-  assert.match(invoked, /##vso\[task\.complete result=Succeeded/);
-  const help = run('config', [runner], { ...inputs, INPUT_COMMAND: 'config', INPUT_ARGUMENTS: '--help' });
-  assert.match(help, /##vso\[task\.complete result=Succeeded/);
-  run(
-    'invalid-option',
-    [runner],
-    { ...inputs, INPUT_COMMAND: 'custom', INPUT_ARGUMENTS: '--invalid-smoke-test-option' },
-    true,
-  );
+  invoke('config', { INPUT_COMMAND: 'config', INPUT_ARGUMENTS: '--help' });
+  invoke('invalid-option', { INPUT_COMMAND: 'custom', INPUT_ARGUMENTS: '--invalid-smoke-test-option' }, true);
+
+  if (integration) {
+    const verifyInvoker = require('./smoke-test-invoker.cjs');
+    verifyInvoker(runtime, invoke, env);
+  }
 } finally {
   fs.rmSync(runtime, { recursive: true, force: true });
 }
