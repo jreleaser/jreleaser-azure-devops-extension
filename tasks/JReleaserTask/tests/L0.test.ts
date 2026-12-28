@@ -181,6 +181,40 @@ describe('JReleaserTask L0 Suite', () => {
     }
   });
 
+  it('resolves template eval argument files from the task directory and preserves literal @ arguments', t => {
+    const cwd = process.cwd();
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jreleaser-args-'));
+    t.after(() => {
+      process.chdir(cwd);
+      fs.rmSync(root, { recursive: true, force: true });
+    });
+    process.chdir(root);
+    fs.mkdirSync('sub');
+    fs.writeFileSync('render options.args', '--overwrite');
+    fs.writeFileSync('sub/extra.args', '--info');
+    fs.writeFileSync('sub/reports', '--help');
+
+    const command = new JReleaserTemplateEval({} as ToolRunner);
+    const absolute = path.resolve('absolute.args');
+    const args = `@"render options.args" @sub/extra.args @"${absolute}" @@literal @ -P name=@value --output-directory @reports --basedir sub`;
+    command.initialize(createContext(args, { command: 'templateEval' }));
+    assert.deepEqual(command.options, [
+      'template',
+      'eval',
+      `@${path.resolve('render options.args')}`,
+      `@${path.resolve('sub/extra.args')}`,
+      `@${absolute}`,
+      '@@literal',
+      '@',
+      '-P',
+      'name=@value',
+      '--output-directory',
+      '@@reports',
+      '--basedir',
+      fs.realpathSync('sub'),
+    ]);
+  });
+
   it('resolves the effective relative -D in place without adding a competing --basedir', () => {
     const base = path.resolve('property dir');
     for (const [args, expected] of [
