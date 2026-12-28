@@ -13,9 +13,7 @@ export class JReleaserChecksum extends AbstractDistributionModelCommand {
   }
 
   exec(): Promise<CommandResponse> {
-    this.setupToolRunnerArguments(this.toolrunner);
-
-    const runnerResult = this.toolrunner.execSync();
+    const runnerResult = this.runWithBaseDirectory();
     if (runnerResult.code === 0) {
       return Promise.resolve(new CommandResponse(CommandStatus.Success, 'JReleaser checksum successfully'));
     } else {

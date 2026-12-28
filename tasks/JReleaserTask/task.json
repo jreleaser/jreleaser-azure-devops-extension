@@ -5,7 +5,7 @@
   "description": "Invoke JReleaser commands",
   "author": "JReleaser",
   "minimumAgentVersion": "2.206.1",
-  "helpMarkDown": "",
+  "helpMarkDown": "Run a JReleaser command. Install JReleaser first or make it available on PATH.",
   "category": "Tool",
   "version": {
     "Major": "0",
@@ -112,7 +112,7 @@
       "name": "templateEvalTargetDirectory",
       "type": "string",
       "label": "Target directory",
-      "helpMarkDown": "Directory where evaluated template(s) will be placed.",
+      "helpMarkDown": "Directory for evaluated templates. Relative paths start at the task working directory, even when a different base directory is selected.",
       "visibleRule": "command = templateEval",
       "required": true
     },
@@ -149,14 +149,14 @@
     {
       "name": "templateEvalType",
       "type": "pickList",
-      "label": "Type",
+      "label": "Evaluation model",
       "options": {
         "announce": "announce",
         "assembly": "assembly",
         "changelog": "changelog",
         "download": "download"
       },
-      "helpMarkDown": "Template Eval model, if not specified, the default model is used.",
+      "helpMarkDown": "Template evaluation requires exactly one model. Select `announce`, `assembly`, `changelog`, or `download`.",
       "visibleRule": "command = templateEval",
       "required": true
     },
@@ -243,8 +243,8 @@
     {
       "name": "templateGenerateOutputDirectory",
       "type": "filePath",
-      "label": "Output directory",
-      "helpMarkDown": "Directory where generated templates will be written.",
+      "label": "Log output directory",
+      "helpMarkDown": "JReleaser writes `jreleaser/trace.log` under this directory. Generated templates go under `src/jreleaser` in the base directory.",
       "visibleRule": "command = templateGenerate",
       "required": false
     },
@@ -281,8 +281,8 @@
     {
       "name": "properties",
       "type": "string",
-      "label": "set property",
-      "helpMarkDown": "Sets the value of a property..",
+      "label": "Set property",
+      "helpMarkDown": "Set a JReleaser property in `key=value` format.",
       "visibleRule": "command = announce || command = assemble || command = catalog || command = changelog || command = checksum || command = config || command = deploy || command = download || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
       "groupName": "advancedArguments",
       "required": false
@@ -356,10 +356,10 @@
 
     {
       "name": "baseDirectory",
-      "type": "filePath",
+      "type": "string",
       "label": "Base directory",
       "defaultValue": "",
-      "helpMarkDown": "Directory containing the JReleaser config file. Leave empty to infer the base directory from the config file or current working directory.",
+      "helpMarkDown": "Defaults to the task working directory, even when the configuration file is in a subdirectory. Relative paths start at the task working directory.",
       "visibleRule": "command = announce || command = assemble || command = catalog || command = changelog || command = checksum || command = config || command = deploy || command = download || command = fullRelease || command = init || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = templateGenerate || command = upload",
       "groupName": "advancedArguments",
       "required": false
@@ -383,7 +383,7 @@
     {
       "name": "dryRun",
       "type": "boolean",
-      "label": "dryrun",
+      "label": "Dry run",
       "defaultValue": "false",
       "helpMarkDown": "Skip remote operations.",
       "groupName": "advancedArguments",
@@ -395,7 +395,7 @@
       "type": "boolean",
       "label": "Export output properties",
       "defaultValue": "false",
-      "helpMarkDown": "Export values from out/jreleaser/output.properties as Azure Pipelines output variables after a successful command. Not supported for custom command.",
+      "helpMarkDown": "Export Azure Pipelines output variables when a successful command creates or updates `output.properties`. Not supported for `custom`, `env`, `init`, `jsonSchema`, or `templateGenerate`.",
       "groupName": "advancedArguments",
       "required": false
     }

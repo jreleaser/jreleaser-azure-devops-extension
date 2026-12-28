@@ -32,9 +32,7 @@ export class JReleaserFullRelease extends AbstractPlatformAwareModelCommand {
   }
 
   exec(): Promise<CommandResponse> {
-    this.setupToolRunnerArguments(this.toolrunner);
-
-    const runnerResult = this.toolrunner.execSync();
+    const runnerResult = this.runWithBaseDirectory();
     if (runnerResult.code === 0) {
       return Promise.resolve(new CommandResponse(CommandStatus.Success, 'JReleaser full-release successfully'));
     } else {

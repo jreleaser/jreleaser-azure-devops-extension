@@ -76,16 +76,12 @@ export abstract class AbstractCommand implements ICommand {
 
   constructor(protected toolrunner: toolrunner.ToolRunner) {}
 
-  private setupArguments(ctx: ITaskContext): void {
-    if (ctx.arguments) {
-      for (const arg of parseArgumentLine(ctx.arguments)) {
-        this.addOption(arg);
-      }
-    }
+  protected getArguments(ctx: ITaskContext): string[] {
+    return parseArgumentLine(ctx.arguments || '');
   }
 
   public initialize(ctx: ITaskContext): void {
-    this.setupArguments(ctx);
+    this.options.push(...this.getArguments(ctx));
     this.setup(ctx);
   }
 

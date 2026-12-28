@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import { ITaskContext } from '.';
 import * as tasks from 'azure-pipelines-task-lib/task';
 
@@ -19,8 +20,14 @@ export default class TaskContext implements ITaskContext {
     return this.getInput('command');
   }
 
+  // Resolve task paths before template eval switches to the JReleaser base directory.
+  private getPathInput(name: string) {
+    const value = this.getInput(name);
+    return value ? path.resolve(value) : value;
+  }
+
   get configFile() {
-    return this.getInput('configFile');
+    return this.getPathInput('configFile');
   }
 
   // Advanced Arguments
@@ -106,7 +113,7 @@ export default class TaskContext implements ITaskContext {
 
   // Template Eval Arguments
   get templateEvalTargetDirectory() {
-    return this.getInput('templateEvalTargetDirectory');
+    return this.getPathInput('templateEvalTargetDirectory');
   }
 
   get templateEvalOverwrite() {
@@ -118,7 +125,7 @@ export default class TaskContext implements ITaskContext {
   }
 
   get templateEvalInput() {
-    return this.getInput('templateEvalInput');
+    return this.getPathInput('templateEvalInput');
   }
 
   get templateEvalType() {

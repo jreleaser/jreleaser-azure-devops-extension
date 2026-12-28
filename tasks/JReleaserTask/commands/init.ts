@@ -20,9 +20,7 @@ export class JReleaserInit extends AbstractLoggingCommand {
   }
 
   exec(): Promise<CommandResponse> {
-    this.setupToolRunnerArguments(this.toolrunner);
-
-    const runnerResult = this.toolrunner.execSync();
+    const runnerResult = this.runWithBaseDirectory();
     if (runnerResult.code === 0) {
       return Promise.resolve(new CommandResponse(CommandStatus.Success, 'JReleaser initialized successfully'));
     } else {

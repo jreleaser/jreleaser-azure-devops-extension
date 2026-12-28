@@ -1,13 +1,16 @@
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import type { ToolRunner } from 'azure-pipelines-task-lib/toolrunner';
 import type { ITaskContext } from '../context';
 import { JReleaserCustom } from '../commands/custom';
+import { JReleaserInit } from '../commands/init';
 import { JReleaserRelease } from '../commands/release';
+import { JReleaserTemplateEval } from '../commands/templateEval';
 import { JReleaserTemplateGenerate } from '../commands/templateGenerate';
-import { getOutputPropertiesBaseDirectory } from '../baseDirectory';
+import { resolveBaseDirectory } from '../baseDirectory';
 
 function createContext(argumentsValue: string, overrides: Partial<ITaskContext> = {}): ITaskContext {
   return {
@@ -77,6 +80,8 @@ describe('JReleaserTask L0 Suite', () => {
       assert.ok(found, `Missing task input: ${name}`);
       return found;
     };
+    // The agent translates an empty filePath to the checkout root before the task runs.
+    assert.equal(input('baseDirectory').type, 'string');
     for (const name of ['properties', 'baseDirectory']) {
       assert.equal(input(name).defaultValue ?? '', '', name);
     }
@@ -97,63 +102,123 @@ describe('JReleaserTask L0 Suite', () => {
     }
   });
 
-  it('resolves output properties basedir with JReleaser precedence', () => {
-    const previousBaseDirectory = process.env['JRELEASER_BASEDIR'];
-    const argumentBaseDirectory = path.resolve('argument-project');
-    const inputBaseDirectory = path.resolve('input-project');
-    const environmentBaseDirectory = path.resolve('environment-project');
-    const configBaseDirectory = path.resolve('config-project');
+  it('uses the same base directory for CLI options, the child environment and output properties', async t => {
+    const previous = process.env.JRELEASER_BASEDIR;
+    t.after(() => {
+      if (previous === undefined) delete process.env.JRELEASER_BASEDIR;
+      else process.env.JRELEASER_BASEDIR = previous;
+    });
 
-    try {
-      process.env['JRELEASER_BASEDIR'] = environmentBaseDirectory;
+    const configFile = path.resolve('config project', 'jreleaser.yml');
+    const input = 'input project';
+    const argument = 'argument project';
+    const env = 'environment project';
 
-      assert.equal(
-        getOutputPropertiesBaseDirectory(
-          createContext(`--basedir "${argumentBaseDirectory}"`, {
-            command: 'release',
-            baseDirectory: inputBaseDirectory,
-            configFile: path.join(configBaseDirectory, 'jreleaser.yml'),
-          }),
-        ),
-        argumentBaseDirectory,
-      );
-      assert.equal(
-        getOutputPropertiesBaseDirectory(
-          createContext('', {
-            command: 'release',
-            baseDirectory: inputBaseDirectory,
-            configFile: path.join(configBaseDirectory, 'jreleaser.yml'),
-          }),
-        ),
-        inputBaseDirectory,
-      );
-      assert.equal(
-        getOutputPropertiesBaseDirectory(
-          createContext('', {
-            command: 'release',
-            configFile: path.join(configBaseDirectory, 'jreleaser.yml'),
-          }),
-        ),
-        environmentBaseDirectory,
-      );
-
-      delete process.env['JRELEASER_BASEDIR'];
-      assert.equal(
-        getOutputPropertiesBaseDirectory(
-          createContext('', {
-            command: 'release',
-            configFile: path.join(configBaseDirectory, 'jreleaser.yml'),
-          }),
-        ),
-        configBaseDirectory,
-      );
-    } finally {
-      if (previousBaseDirectory === undefined) {
-        delete process.env['JRELEASER_BASEDIR'];
-      } else {
-        process.env['JRELEASER_BASEDIR'] = previousBaseDirectory;
-      }
+    for (const [args, baseDirectory, environment, expected, forwarded] of [
+      ['--basedir "argument project"', input, env, argument],
+      ['--basedir="argument project"', input, env, argument],
+      ['-b "argument project"', input, env, argument],
+      ['-b="argument project"', input, env, argument],
+      ['-b"argument project"', input, env, argument],
+      ['--basedir @@scope/project', input, env, '@scope/project'],
+      ['-b "@@scope/my project"', input, env, '@scope/my project'],
+      ['-b @@@scope', input, env, '@@scope'],
+      ['--basedir=@@scope', input, env, '@@scope'],
+      ['-b=@@scope', input, env, '@@scope'],
+      ['-b@@scope', input, env, '@@scope'],
+      ['', '@@scope', env, '@@scope'],
+      [`--basedir "${path.resolve(argument)}"`, input, env, argument],
+      ['', input, env, input],
+      ['', path.resolve(input), env, input],
+      ['', '.', env, '.'],
+      ['', input, '', input],
+      ['', '', env, env, []],
+      ['', '', path.resolve(env), env, []],
+      ['', '', '', '.', []],
+      ['@release.args', '', '', '.', ['@release.args']],
+      ['-ibapp', '', '', '.', ['-ibapp']],
+      ['@release.args', '', env, env, ['@release.args']],
+      ['-Djreleaser.basedir=app', '', env, 'app', [`-Djreleaser.basedir=${path.resolve('app')}`]],
+    ] as const) {
+      if (environment) process.env.JRELEASER_BASEDIR = environment;
+      else delete process.env.JRELEASER_BASEDIR;
+      const ctx = createContext(args, { command: 'release', baseDirectory, configFile, dryRun: true });
+      const actual: string[] = [];
+      const command = new JReleaserRelease({
+        arg: (arg: string) => actual.push(arg),
+        execSync: (options: { env: NodeJS.ProcessEnv }) => {
+          assert.equal(options?.env?.JRELEASER_BASEDIR, path.resolve(expected), args);
+          assert.equal(options.env.PATH, process.env.PATH);
+          return { code: 0 };
+        },
+      } as unknown as ToolRunner);
+      command.initialize(ctx);
+      await command.exec();
+      const options = forwarded ?? ['--basedir', path.resolve(expected)];
+      assert.deepEqual(actual, ['release', ...options, '--dry-run', '--config-file', configFile], args);
+      assert.equal(resolveBaseDirectory(ctx).baseDirectory, path.resolve(expected), args);
+      assert.equal(process.env.JRELEASER_BASEDIR, environment || undefined);
     }
+  });
+
+  it('keeps explicit base directories in sync for init and template commands', async () => {
+    const dir = fs.realpathSync(process.cwd());
+    for (const [name, Handler] of [
+      ['init', JReleaserInit],
+      ['templateGenerate', JReleaserTemplateGenerate],
+      ['templateEval', JReleaserTemplateEval],
+    ] as const) {
+      const command = new Handler({
+        arg() {},
+        execSync: (options: { env: NodeJS.ProcessEnv; cwd?: string }) => {
+          assert.equal(options?.env?.JRELEASER_BASEDIR, dir, name);
+          if (name === 'templateEval') assert.equal(options.cwd, dir);
+          return { code: 0 };
+        },
+      } as unknown as ToolRunner);
+      command.initialize(createContext('--basedir .', { command: name, baseDirectory: 'ignored' }));
+      await command.exec();
+    }
+  });
+
+  it('resolves the effective relative -D in place without adding a competing --basedir', () => {
+    const base = path.resolve('property dir');
+    for (const [args, expected] of [
+      ['-Djreleaser.basedir="property dir" -ibapp', [`-Djreleaser.basedir=${base}`, '-ibapp']],
+      ['-D jreleaser.basedir="property dir" @release.args', ['-D', `jreleaser.basedir=${base}`, '@release.args']],
+      ['-D=jreleaser.basedir="property dir"', [`-D=jreleaser.basedir=${base}`]],
+      [
+        '-Djreleaser.basedir=first -Djreleaser.basedir="property dir" -Dother=value',
+        ['-Djreleaser.basedir=first', `-Djreleaser.basedir=${base}`, '-Dother=value'],
+      ],
+    ] as const) {
+      const resolved = resolveBaseDirectory(createContext(args, { command: 'config' }));
+      assert.equal(resolved.baseDirectory, base);
+      assert.deepEqual(resolved.args, expected);
+    }
+  });
+
+  it('keeps an explicit task or CLI base directory ahead of the system property', () => {
+    const property = '-Djreleaser.basedir="property dir"';
+    for (const [args, expected] of [
+      [property, 'input'],
+      [`${property} --basedir cli`, 'cli'],
+    ]) {
+      const ctx = createContext(args, { command: 'config', baseDirectory: 'input' });
+      const { args: actual, baseDirectory } = resolveBaseDirectory(ctx);
+      assert.equal(baseDirectory, path.resolve(expected));
+      assert.deepEqual(actual, ['-Djreleaser.basedir=property dir', '--basedir', baseDirectory]);
+    }
+  });
+
+  it('does not consume another option as a missing base directory', () => {
+    const command = new JReleaserRelease({} as ToolRunner);
+    assert.throws(() => command.initialize(createContext('--basedir --dry-run', { command: 'release' })), /--basedir/);
+  });
+
+  it('uses the working directory for auto-config without an explicit base directory', () => {
+    const ctx = createContext('--auto-config -Djreleaser.basedir=ignored', { command: 'release' });
+    assert.equal(resolveBaseDirectory(ctx).baseDirectory, process.cwd());
   });
 
   it('adds set-property only when properties input is supplied', () => {
@@ -165,15 +230,40 @@ describe('JReleaserTask L0 Suite', () => {
       command.initialize(
         createContext('', {
           command: 'release',
-          configFile: '/tmp/jreleaser.yml',
+          baseDirectory: 'project',
+          configFile: 'project/jreleaser.yml',
           properties,
         }),
       );
       assert.deepEqual(
         command.options,
-        ['release', '--config-file', '/tmp/jreleaser.yml', ...expected],
+        ['release', '--basedir', path.resolve('project'), '--config-file', 'project/jreleaser.yml', ...expected],
         `properties=${JSON.stringify(properties)}`,
       );
+    }
+  });
+
+  it('passes the selected base directory once to init and template generate', () => {
+    for (const [args, baseDirectory, expected] of [
+      ['', '', []],
+      ['', 'input dir', ['--basedir', path.resolve('input dir')]],
+      ['-b "argument dir"', 'input dir', ['--basedir', path.resolve('argument dir')]],
+    ] as const) {
+      const init = new JReleaserInit({} as ToolRunner);
+      init.initialize(createContext(args, { command: 'init', baseDirectory, initOverwrite: true }));
+      assert.deepEqual(init.options, ['init', ...expected, '-o']);
+
+      const generate = new JReleaserTemplateGenerate({} as ToolRunner);
+      generate.initialize(
+        createContext(args, {
+          command: 'templateGenerate',
+          baseDirectory,
+          templateGenerateType: 'announcer',
+          templateGenerateAnnouncer: 'slack',
+          templateGenerateOverwrite: true,
+        }),
+      );
+      assert.deepEqual(generate.options, ['template', 'generate', ...expected, '--announcer', 'slack', '--overwrite']);
     }
   });
 

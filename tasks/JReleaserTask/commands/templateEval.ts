@@ -47,9 +47,8 @@ export class JReleaserTemplateEval extends AbstractPlatformAwareModelCommand {
   }
 
   exec(): Promise<CommandResponse> {
-    this.setupToolRunnerArguments(this.toolrunner);
-
-    const runnerResult = this.toolrunner.execSync();
+    // JReleaser relativizes the target against basedir, then writes it relative to the process cwd.
+    const runnerResult = this.runWithBaseDirectory(this.baseDirectory);
     if (runnerResult.code === 0) {
       return Promise.resolve(new CommandResponse(CommandStatus.Success, 'JReleaser template eval successfully'));
     } else {

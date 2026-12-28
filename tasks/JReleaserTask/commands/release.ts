@@ -24,9 +24,7 @@ export class JReleaserRelease extends AbstractPlatformAwareModelCommand {
   }
 
   exec(): Promise<CommandResponse> {
-    this.setupToolRunnerArguments(this.toolrunner);
-
-    const runnerResult = this.toolrunner.execSync();
+    const runnerResult = this.runWithBaseDirectory();
     if (runnerResult.code === 0) {
       return Promise.resolve(new CommandResponse(CommandStatus.Success, 'JReleaser release successfully'));
     } else {

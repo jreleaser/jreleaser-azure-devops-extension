@@ -1,20 +1,9 @@
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseArgumentLine } from './commands/abstractCommand';
 import { ITaskContext } from './context';
 
-type BaseDirectoryArgumentStatus = 'none' | 'valid' | 'invalid';
-
-type BaseDirectoryArgument = {
-  status: BaseDirectoryArgumentStatus;
-  value: string;
-};
-
-const INVALID_BASEDIR_MESSAGE = 'The --basedir/-b argument must include a non-empty value.';
-
-type BaseDirectoryContext = Pick<
-  ITaskContext,
-  'command' | 'arguments' | 'baseDirectory' | 'configFile'
->;
+type BaseDirectoryContext = Pick<ITaskContext, 'command' | 'arguments' | 'baseDirectory'>;
 
 const CONFIG_FILE_COMMANDS = new Set([
   'announce',
@@ -34,73 +23,74 @@ const CONFIG_FILE_COMMANDS = new Set([
   'templateEval',
   'upload',
 ]);
-const BASE_DIRECTORY_OPTION_COMMANDS = new Set([...CONFIG_FILE_COMMANDS, 'init', 'templateGenerate']);
 
-function assertValidBaseDirectoryArgument(argument: BaseDirectoryArgument): void {
-  if (argument.status === 'invalid') {
-    throw new Error(INVALID_BASEDIR_MESSAGE);
-  }
+export function getSeparateDirectoryValue(args: string[], optionIndex: number) {
+  // Picocli unescapes @@ only at the start of a separate argument.
+  const value = args[optionIndex + 1];
+  return value?.startsWith('@@') ? value.slice(1) : value;
 }
 
-function getBaseDirectoryArgument(argString: string): BaseDirectoryArgument {
-  const result: BaseDirectoryArgument = { status: 'none', value: '' };
-  const args = parseArgumentLine(argString || '');
-  const setValue = (value: string | undefined): void => {
-    const trimmedValue = trimValue(value);
-    if (trimmedValue === '') {
-      result.status = 'invalid';
-      result.value = '';
-    } else if (result.status !== 'invalid') {
-      result.status = 'valid';
-      result.value = trimmedValue;
-    }
-  };
-
+export function getDirectoryProperty(args: string[], key: 'jreleaser.basedir' | 'jreleaser.output.directory') {
+  // JReleaser applies -D assignments in order. A final blank value restores the environment default.
+  let match: { index: number; value: string } | undefined;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--basedir' || arg === '-b') {
-      setValue(args[++i]);
+    if (!arg.startsWith('-D')) continue;
+    const property = arg === '-D' ? args[++i] : arg.replace(/^-D=?/, '');
+    if (property === key) match = undefined;
+    else if (property?.startsWith(`${key}=`)) match = { index: i, value: property.slice(key.length + 1) };
+  }
+  return match?.value.trim() ? match : undefined;
+}
+
+export function resolveBaseDirectory(ctx: BaseDirectoryContext) {
+  const args = parseArgumentLine(ctx.arguments || '');
+  const command = ctx.command;
+  const usesConfig = CONFIG_FILE_COMMANDS.has(command);
+  if (!usesConfig && command !== 'init' && command !== 'templateGenerate') {
+    return { args, baseDirectory: process.cwd() };
+  }
+
+  // template eval also uses this directory as its cwd, which resolves symlinks.
+  const resolvePath = command === 'templateEval' ? fs.realpathSync : path.resolve;
+
+  // JReleaser's Git root search needs an absolute starting directory.
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    const separate = arg === '--basedir' || arg === '-b';
+    let value: string;
+    if (separate) {
+      value = getSeparateDirectoryValue(args, i);
     } else if (arg.startsWith('--basedir=')) {
-      setValue(arg.substring('--basedir='.length));
-    } else if (arg.startsWith('-b') && arg.length > 2) {
-      setValue(arg.charAt(2) === '=' ? arg.substring(3) : arg.substring(2));
+      value = arg.slice('--basedir='.length);
+    } else if (arg.startsWith('-b')) {
+      value = arg.slice(arg.startsWith('-b=') ? 3 : 2);
+    } else {
+      continue;
     }
-  }
-
-  return result;
-}
-
-export function getOutputPropertiesBaseDirectory(ctx: BaseDirectoryContext): string {
-  const argumentBaseDirectory = getBaseDirectoryArgument(ctx.arguments);
-  assertValidBaseDirectoryArgument(argumentBaseDirectory);
-  if (argumentBaseDirectory.status === 'valid') {
-    return argumentBaseDirectory.value;
-  }
-
-  if (BASE_DIRECTORY_OPTION_COMMANDS.has(trimValue(ctx.command))) {
-    const baseDirectoryOptionValue = trimValue(ctx.baseDirectory);
-    if (baseDirectoryOptionValue !== '') {
-      return baseDirectoryOptionValue;
+    if (!value?.trim() || (separate && value.startsWith('-'))) {
+      throw new Error('The --basedir/-b argument must include a non-empty value.');
     }
+    const baseDirectory = resolvePath(value);
+    args.splice(i, separate ? 2 : 1, '--basedir', baseDirectory);
+    return { args, baseDirectory, useBaseDirectoryEnv: true };
   }
 
-  const environmentBaseDirectory = trimValue(process.env['JRELEASER_BASEDIR']);
-  if (environmentBaseDirectory !== '') {
-    return environmentBaseDirectory;
+  // init, template generate and release --auto-config only honor an explicit base directory.
+  const autoConfig = command === 'release' && (args.includes('--auto-config') || args.includes('--auto-config=true'));
+  const useModelDefaults = usesConfig && !autoConfig;
+  const input = ctx.baseDirectory?.trim();
+  const property = useModelDefaults && !input ? getDirectoryProperty(args, 'jreleaser.basedir') : undefined;
+  const env = useModelDefaults ? process.env.JRELEASER_BASEDIR?.trim() : undefined;
+  const baseDirectory = resolvePath(input || property?.value || env || process.cwd());
+
+  // For template eval the CLI base must match the child process's working directory.
+  if (input || command === 'templateEval') {
+    args.push('--basedir', baseDirectory);
+  } else if (property && !path.isAbsolute(property.value)) {
+    // Keep -D below CLI options, including --basedir in @files and combined short options.
+    const { index, value } = property;
+    args[index] = args[index].slice(0, -value.length) + baseDirectory;
   }
-
-  return getImplicitBaseDirectory(ctx);
-}
-
-function getImplicitBaseDirectory(ctx: BaseDirectoryContext): string {
-  const configFile = trimValue(ctx.configFile);
-  if (CONFIG_FILE_COMMANDS.has(trimValue(ctx.command)) && configFile !== '') {
-    return path.dirname(path.resolve(configFile));
-  }
-
-  return process.cwd();
-}
-
-function trimValue(value: String | string): string {
-  return value ? String(value).trim() : '';
+  return { args, baseDirectory, useBaseDirectoryEnv: useModelDefaults || !!input };
 }

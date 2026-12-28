@@ -1,11 +1,28 @@
+import { resolveBaseDirectory } from '../baseDirectory';
 import { ITaskContext } from '../context';
 import { AbstractCommand } from './abstractCommand';
 
 export abstract class AbstractLoggingCommand extends AbstractCommand {
+  protected baseDirectory: string;
+  private useBaseDirectoryEnv: boolean;
+
+  protected runWithBaseDirectory(cwd?: string) {
+    this.setupToolRunnerArguments(this.toolrunner);
+    // Hooks inherit the CLI environment. Keep the parent task's environment unchanged.
+    const env = this.useBaseDirectoryEnv ? { ...process.env, JRELEASER_BASEDIR: this.baseDirectory } : process.env;
+    return this.toolrunner.execSync({ cwd, env });
+  }
+
+  protected override getArguments(ctx: ITaskContext): string[] {
+    const { args, baseDirectory, useBaseDirectoryEnv = false } = resolveBaseDirectory(ctx);
+    this.baseDirectory = baseDirectory;
+    this.useBaseDirectoryEnv = useBaseDirectoryEnv;
+    return args;
+  }
+
   override initialize(ctx: ITaskContext): void {
     super.initialize(ctx);
     this.setupLogOption(ctx);
-    this.setupBaseDirectory(ctx);
   }
 
   private setupLogOption(ctx: ITaskContext): void {
@@ -22,12 +39,6 @@ export abstract class AbstractLoggingCommand extends AbstractCommand {
       case 'quiet':
         this.addOption('--quiet');
         break;
-    }
-  }
-
-  private setupBaseDirectory(ctx: ITaskContext): void {
-    if (ctx.baseDirectory) {
-      process.env['JRELEASER_BASEDIR'] = ctx.baseDirectory;
     }
   }
 }
