@@ -168,5 +168,8 @@ stages:
         updateTasksVersion: false
         extensionVisibility: 'public_preview'
         extensionPricing: 'free'
+    - ${{ if eq(parameters.release, true) }}:
+      - script: python3 scripts/verify-release-vsix.py "$(Build.ArtifactStagingDirectory)/jreleaser-azure-devops-extension.vsix"
+        displayName: 'verify packaged extension and task versions against the tag'
     - publish: '$(Build.ArtifactStagingDirectory)/jreleaser-azure-devops-extension.vsix'
       artifact: JReleaserExtension-vsix
