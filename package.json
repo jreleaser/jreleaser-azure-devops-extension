@@ -1,6 +1,6 @@
 {
   "name": "jreleaser-azure-devops-extension",
-  "version": "0.2.0",
+  "version": "0.0.0",
   "description": "JReleaser task for Azure DevOps",
   "scripts": {
     "release:set-version": "node scripts/set-release-version.cjs",
@@ -15,7 +15,7 @@
   },
   "keywords": [],
   "author": "JIHUN KIM",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "bugs": {
     "url": "https://github.com/JReleaser/jreleaser-azure-devops-extension/issues"
   },

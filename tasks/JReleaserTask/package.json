@@ -1,6 +1,6 @@
 {
   "name": "azure-pipelines-tasks-jreleaser-task",
-  "version": "0.2.0",
+  "version": "0.0.0",
   "private": true,
   "main": "./dist/jreleaserTask.js",
   "scripts": {
@@ -22,5 +22,5 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "Apache-2.0"
 }
