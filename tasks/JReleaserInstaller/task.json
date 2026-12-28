@@ -4,7 +4,7 @@
   "friendlyName": "JReleaser Installer",
   "description": "Installs JReleaser for JReleaser integration tasks.",
   "author": "JReleaser",
-  "helpMarkDown": "Installs JReleaser for JReleaser integration tasks.",
+  "helpMarkDown": "Installs the standalone JReleaser distribution and adds it to PATH for subsequent tasks.",
   "category": "Tool",
   "minimumAgentVersion": "2.206.1",
   "version": {
@@ -25,10 +25,10 @@
     {
       "name": "version",
       "type": "string",
-      "label": "Install specific version",
+      "label": "JReleaser version",
       "defaultValue": "latest",
       "required": true,
-      "helpMarkDown": "Input to install a specific version of JReleaser."
+      "helpMarkDown": "Specify a JReleaser version or use `latest` to install the latest release."
     }
   ],
   "execution": {

@@ -4,7 +4,7 @@
   "publisher": "JReleaser",
   "version": "0.0.0",
   "name": "JReleaser",
-  "description": "Task to install and run JReleaser with Azure Pipelines",
+  "description": "Install JReleaser, run release workflows, and use release metadata in Azure Pipelines.",
   "public": true,
   "categories": ["Azure Pipelines"],
   "tags": [
@@ -31,7 +31,7 @@
       "uri": "https://github.com/JReleaser/jreleaser-azure-devops-extension/issues"
     },
     "license": {
-      "uri": "https://github.com/JReleaser/jreleaser-azure-devops-extension/blob/master/LICENSE"
+      "uri": "https://github.com/JReleaser/jreleaser-azure-devops-extension/blob/main/LICENSE"
     }
   },
   "icons": {

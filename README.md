@@ -4,31 +4,63 @@ Build: ![Build Status](https://dev.azure.com/JReleaser/jreleaser-azure-devops-ex
 
 ## Overview
 
-This extension provides Azure Pipelines tasks for installing and running
-[JReleaser](https://jreleaser.org/guide/latest/index.html).
+Use [JReleaser](https://jreleaser.org/guide/latest/index.html) in Azure Pipelines to create releases, generate
+changelogs, sign artifacts, and publish packages.
 
-JReleaser automates releases, checksums, signatures, changelogs, package descriptors, and published artifacts for
-projects written in Java, Node, Rust, Go, Python, C/C++, C#, and other languages.
+- `JReleaserInstaller@0` installs the standalone distribution, including its Java runtime.
+- `JReleaserInvoker@0` runs a JReleaser command and can export results to later steps and jobs.
 
 ## Prerequisites
 
-- A `jreleaser.yml`, `jreleaser.toml`, or `jreleaser.json` configuration file in your repository.
-- Azure Pipeline secret variables for credentials such as `JRELEASER_GITHUB_TOKEN`.
-
-`JReleaserInstaller@0` installs the standalone JReleaser distribution, which includes its own Java runtime.
+Install the [JReleaser extension](https://marketplace.visualstudio.com/items?itemName=JReleaser.jreleaser-azure-devops-extension)
+in your Azure DevOps organization. The Installer needs access to GitHub to look up releases and download archives.
+If `jreleaser` is already on the agent's `PATH`, you can skip the Installer.
 
 ## Quick Start
 
-Start with a dry run to validate your configuration before performing remote release, upload, deploy, publish, or
-announce operations.
+To check the installation without publishing a release, save this minimal `jreleaser.yml` in your repository root
+or use your existing configuration.
+
+```yaml
+project:
+  name: sample
+  version: 1.2.3
+```
+
+Add these steps to your pipeline. The Invoker runs `jreleaser config --assembly` to validate and display the
+assembly configuration. The sample above needs no release credentials.
 
 ```yaml
 steps:
 - task: JReleaserInstaller@0
   inputs:
-    version: '1.23.0'
+    version: '1.27.0'
 
 - task: JReleaserInvoker@0
+  inputs:
+    command: 'config'
+    configType: 'assembly'
+```
+
+## Run a Release
+
+Configure the release service and build any artifacts referenced by your configuration before running
+`fullRelease`. This GitHub example uses a pipeline secret named `JRELEASER_GITHUB_TOKEN` and fetches Git history
+and tags for the changelog.
+
+```yaml
+steps:
+- checkout: self
+  fetchDepth: 0
+  fetchTags: true
+
+- task: JReleaserInstaller@0
+  inputs:
+    version: '1.27.0'
+
+- task: JReleaserInvoker@0
+  env:
+    JRELEASER_GITHUB_TOKEN: $(JRELEASER_GITHUB_TOKEN)
   inputs:
     command: 'fullRelease'
     configFile: '$(System.DefaultWorkingDirectory)/jreleaser.yml'
@@ -36,31 +68,14 @@ steps:
     logLevel: 'info'
 ```
 
-## Run a Release
-
-Remove `dryRun` after the release configuration has been validated. Pass credentials through `env`.
-
-```yaml
-steps:
-- task: JReleaserInstaller@0
-  inputs:
-    version: '1.23.0'
-
-- task: JReleaserInvoker@0
-  env:
-    JRELEASER_GITHUB_TOKEN: $(JRELEASER_GITHUB_TOKEN)
-    JRELEASER_PROJECT_VERSION: $(Build.BuildNumber)
-    JRELEASER_TAG_NAME: $(JRELEASER_TAG_NAME)
-  inputs:
-    command: 'fullRelease'
-    configFile: '$(System.DefaultWorkingDirectory)/jreleaser.yml'
-    logLevel: 'info'
-```
+Review the dry run before removing `dryRun: true` to publish. A dry run can still require credentials and network
+access. To supply a version or tag from the pipeline, set `JRELEASER_PROJECT_VERSION` or `JRELEASER_TAG_NAME` in
+the Invoker's `env` block.
 
 ## Pass Secrets Safely
 
-Pass tokens and credentials through Azure Pipeline secret variables and the task `env` block. Do not put secrets in
-`arguments` or `properties`, because command-line arguments can appear in logs.
+Map Azure Pipelines secret variables through the task's `env` block. Keep credentials out of `arguments` and
+`properties` because command-line arguments can appear in logs.
 
 ```yaml
 steps:
@@ -70,24 +85,27 @@ steps:
     JRELEASER_GPG_PASSPHRASE: $(JRELEASER_GPG_PASSPHRASE)
   inputs:
     command: 'release'
-    configFile: '$(System.DefaultWorkingDirectory)/jreleaser.yml'
+    dryRun: true
 ```
 
 ## Pass Additional Arguments
 
-Use `arguments` for options that are not exposed as first-class task inputs.
+Use task inputs for options such as `configFile` and `logLevel`. Use `arguments` for additional CLI options.
+For example, to load a settings file, quote its path so that spaces are preserved.
 
 ```yaml
 steps:
 - task: JReleaserInvoker@0
   inputs:
-    command: 'release'
-    configFile: '$(System.DefaultWorkingDirectory)/jreleaser.yml'
+    command: 'config'
+    configType: 'assembly'
     arguments: '--settings-file "$(System.DefaultWorkingDirectory)/jreleaser.properties"'
-    logLevel: 'info'
 ```
 
-For a fully custom command, include the JReleaser command name in `arguments`.
+The Invoker supplies `--config-file` for commands that use a configuration file. Set `configFile` to change its
+path. Passing `--config-file` again in `arguments` causes a duplicate option error.
+
+With `command: custom`, put the command name and all its options in `arguments`.
 
 ```yaml
 steps:
@@ -99,73 +117,96 @@ steps:
 
 ## Use Output Properties
 
-Enable `exportOutputProperties` to export values from `out/jreleaser/output.properties` as Azure Pipelines output
-variables after a successful command. Property keys are normalized and prefixed with `JRELEASER_`, for example
-`project.version` becomes `JRELEASER_PROJECT_VERSION`.
+Set `exportOutputProperties: true` and give the Invoker step a `name`. The task exports variables only when a
+successful command creates or updates `output.properties`.
 
-The task logs exported variable names only. Azure Pipelines output variables are still set through the standard
-`task.setvariable` command, so the variable value is passed to Azure Pipelines as part of that command. Do not use this
-for sensitive values; keys that look secret-like are skipped automatically.
-
-`exportOutputProperties` is not supported with the `custom` command because custom arguments can choose a different base
-directory. The task logs a warning and skips export in that case.
-
-```yaml
-steps:
-- task: JReleaserInvoker@0
-  name: jreleaser
-  inputs:
-    command: 'fullRelease'
-    configFile: '$(System.DefaultWorkingDirectory)/jreleaser.yml'
-    exportOutputProperties: true
-
-- script: echo "$(jreleaser.JRELEASER_PROJECT_VERSION)"
-```
-
-For a downstream job, map the output through `dependencies`:
+The following example uses `config` to read the project version. In the same job, reference the output as
+`$(jreleaser.JRELEASER_PROJECTVERSION)`. In a downstream job, use `dependsOn` and map the output through
+`dependencies`.
 
 ```yaml
 jobs:
-- job: release
+- job: inspect
   steps:
+  - task: JReleaserInstaller@0
+    inputs:
+      version: '1.27.0'
+
   - task: JReleaserInvoker@0
     name: jreleaser
+    env:
+      JRELEASER_GITHUB_TOKEN: $(JRELEASER_GITHUB_TOKEN)
     inputs:
-      command: 'fullRelease'
+      command: 'config'
       configFile: '$(System.DefaultWorkingDirectory)/jreleaser.yml'
       exportOutputProperties: true
 
+  - script: echo "$(jreleaser.JRELEASER_PROJECTVERSION)"
+
 - job: notify
-  dependsOn: release
+  dependsOn: inspect
   variables:
-    jreleaserVersion: $[ dependencies.release.outputs['jreleaser.JRELEASER_PROJECT_VERSION'] ]
+    jreleaserVersion: $[ dependencies.inspect.outputs['jreleaser.JRELEASER_PROJECTVERSION'] ]
   steps:
   - script: echo "$(jreleaserVersion)"
 ```
+
+### Variable names
+
+The Invoker uppercases each property key and adds the `JRELEASER_` prefix. It replaces runs of characters outside
+`A-Z`, `a-z`, and `0-9` with a single underscore and trims leading and trailing underscores. It keeps camelCase
+words together.
+
+| JReleaser property | Azure Pipelines output variable |
+| --- | --- |
+| `projectName` | `JRELEASER_PROJECTNAME` |
+| `projectVersion` | `JRELEASER_PROJECTVERSION` |
+| `projectVersionMajor` | `JRELEASER_PROJECTVERSIONMAJOR` |
+| `commitFullHash` | `JRELEASER_COMMITFULLHASH` |
+| `releaseName` | `JRELEASER_RELEASENAME` |
+| `tagName` | `JRELEASER_TAGNAME` |
+
+Use `JRELEASER_PROJECT_VERSION` in `env` to set the project version. To read it back, use the output variable
+`JRELEASER_PROJECTVERSION`. A custom key such as `project.version` produces `JRELEASER_PROJECT_VERSION`.
+If two keys produce the same variable name, the Invoker keeps the first and warns about the duplicate.
+
+Use this feature only for non-sensitive values. The Invoker skips keys that look secret-like and passes exported
+values to Azure Pipelines through `task.setvariable` as non-secret output variables.
+
+### Output file location
+
+The Invoker reads `jreleaser/output.properties` under the selected output directory. Relative output directories
+start at the [JReleaser base directory](#configuration-and-base-directory). The Invoker uses the first available
+setting in this order.
+
+1. `-Djreleaser.output.directory` in `arguments`
+2. The `JRELEASER_OUTPUT_DIRECTORY` environment variable
+3. `--output-directory` or `-od` in `arguments`
+4. The default directory `out`
+
+For example, with `baseDirectory: 'app'` and `arguments: '-Djreleaser.output.directory=build'`, the Invoker
+reads `app/build/jreleaser/output.properties`.
+
+If you set the base directory only through JVM options, an argument file, or combined short options, the Invoker
+cannot infer the report location from those settings. To export variables, set `JRELEASER_OUTPUT_DIRECTORY` to
+an absolute path such as `$(System.DefaultWorkingDirectory)/reports` in the task's `env`.
+
+The Invoker warns and skips export if the file is missing or unchanged. The `custom`, `env`, `init`, `jsonSchema`,
+and `templateGenerate` commands do not support output variables.
 
 ## Tasks
 
 ### JReleaser Installer
 
-`JReleaserInstaller@0` downloads a JReleaser distribution from the official JReleaser GitHub releases. On a cache miss,
-it verifies the downloaded archive checksum, caches the archive in the Azure Pipelines tool cache, and adds `jreleaser`
-to `PATH`.
+The Installer defaults to `version: 'latest'`. Pin a version such as `'1.27.0'` for repeatable builds. The
+`@0` in `JReleaserInstaller@0` selects the Azure task's major version.
 
-```yaml
-steps:
-- task: JReleaserInstaller@0
-  inputs:
-    version: 'latest'
-```
+The Installer selects a standalone archive for the agent's platform. JReleaser 1.27.0 provides x64 and ARM64
+archives for Linux (glibc and musl), macOS, and Windows. Available archives depend on the selected release.
 
-Pin a specific JReleaser version for repeatable builds:
-
-```yaml
-steps:
-- task: JReleaserInstaller@0
-  inputs:
-    version: '1.23.0'
-```
+On a cache miss, the Installer verifies the archive's SHA-256 checksum and stores it in the Azure Pipelines tool
+cache. It extracts the archive and runs the installed executable with `--version` before adding it to `PATH`
+for subsequent steps in the same job. Run the Installer in each job that needs it.
 
 ### JReleaser Invoker
 
@@ -178,10 +219,111 @@ Common inputs:
 | --- | --- |
 | `command` | JReleaser command to run. |
 | `configFile` | Path to the JReleaser configuration file. |
-| `dryRun` | Skip remote operations for supported commands. |
-| `exportOutputProperties` | Export `out/jreleaser/output.properties` as Azure Pipelines output variables. |
+| `baseDirectory` | [Base directory](#configuration-and-base-directory) for project files and output. |
+| `dryRun` | Pass `--dry-run` to a supported command to preview its actions. |
+| `exportOutputProperties` | Export [output properties](#use-output-properties) as Azure Pipelines output variables. |
 | `arguments` | Extra command-line arguments passed to JReleaser. |
 | `logLevel` | One of `debug`, `info`, `warn`, or `quiet`. |
+
+### Configuration and base directory
+
+`configFile` defaults to `$(System.DefaultWorkingDirectory)/jreleaser.yml`. Specify the file explicitly for a
+different location or format, such as `jreleaser.toml` or `jreleaser.json`.
+
+For commands that load a project configuration, the Invoker checks these settings in order.
+
+1. `--basedir` or `-b` in `arguments`
+2. The `baseDirectory` input
+3. `-Djreleaser.basedir` in `arguments`
+4. The `JRELEASER_BASEDIR` environment variable
+5. The task working directory (`$(System.DefaultWorkingDirectory)`)
+
+For a directory named `@scope/project`, use `baseDirectory: '@scope/project'` or
+`arguments: '--basedir @@scope/project'`. With an equals sign, use `--basedir=@scope/project`.
+
+If your Git repository is at the task working directory, you can set `configFile` to `app/jreleaser.yml` and
+leave `baseDirectory` unset. By default, JReleaser still looks for Git history and project files at the repository
+root and writes `out/jreleaser/output.properties` there.
+
+The Invoker sets `JRELEASER_BASEDIR` for the child process and its hooks to the absolute path selected above.
+It resolves a relative `-Djreleaser.basedir` in place so that JReleaser can still apply a higher-priority CLI option.
+
+If you supply the base directory through JVM options, an argument file such as `@release.args`, or combined
+short options, leave `baseDirectory` unset. JReleaser interprets those options itself. Hooks that read
+`JRELEASER_BASEDIR` still see the path selected by the Invoker.
+
+To resolve project paths under `app` instead, set `baseDirectory: 'app'` and enable `gitRootSearch` to find the
+parent repository. This example writes `app/out/jreleaser/output.properties`.
+
+```yaml
+steps:
+- task: JReleaserInvoker@0
+  inputs:
+    command: 'config'
+    configType: 'assembly'
+    configFile: '$(System.DefaultWorkingDirectory)/app/jreleaser.yml'
+    baseDirectory: 'app'
+    gitRootSearch: true
+```
+
+`init`, `templateGenerate`, and `release --auto-config` default to the task working directory. Use
+`baseDirectory` or `--basedir` to select a different directory for these commands.
+
+### Generate and evaluate templates
+
+`init` creates a configuration file in the base directory. `templateGenerate` writes templates under
+`src/jreleaser` in that directory. This example creates Homebrew templates under
+`app/src/jreleaser/distributions/sample/brew/` and writes the trace log to `logs/jreleaser/trace.log`.
+
+```yaml
+steps:
+- task: JReleaserInvoker@0
+  inputs:
+    command: 'templateGenerate'
+    baseDirectory: 'app'
+    templateGenerateType: 'packager'
+    templateGenerateDistribution: 'sample'
+    templateGeneratePackager: 'brew'
+    templateGenerateOutputDirectory: '$(System.DefaultWorkingDirectory)/logs'
+```
+
+With JReleaser 1.27.0, `init` and `templateGenerate` can report success while keeping existing files. Set
+`initOverwrite` or `templateGenerateOverwrite` to `true` only when you intend to replace them.
+
+For `templateEval`, select one `templateEvalType` (`announce`, `assembly`, `changelog`, or `download`), then set
+`templateEvalInput` and `templateEvalTargetDirectory`. Set `templateInputType: 'directory'` to evaluate a directory
+of templates.
+
+For `templateEval`, specify the base directory directly with `baseDirectory` or `--basedir` if you need to
+change it. The Invoker sets both the CLI base directory and the working directory to keep writes in the intended location.
+
+With JReleaser 1.27.0, use a subdirectory such as `app/generated` for `templateEvalTargetDirectory` when
+`baseDirectory` is `app`. Writing a file directly into the base directory can cause a `NullPointerException`
+in JReleaser, both for a single template and for top-level files in a template directory.
+
+Relative template input and target paths start at the task working directory. The same applies to argument
+files passed directly in `arguments`, such as `@render.args` or `@"render options.args"`. To pass a literal
+value starting with `@`, double the first `@`. For example, `--output-directory @@reports` selects `@reports`.
+
+For `templateEval`, JReleaser resolves nested argument files from the base directory. With
+`baseDirectory: 'app'`, a reference to `@common.args` inside `render.args` reads `app/common.args`.
+To use `common.args` from the task working directory, use its absolute path in `render.args` or move
+the reference into the task's `arguments` input.
+
+The following step evaluates `app/version.txt.tpl` and writes `app/generated/version.txt`.
+Set `templateEvalOverwrite: true` to replace existing files in the target directory.
+
+```yaml
+steps:
+- task: JReleaserInvoker@0
+  inputs:
+    command: 'templateEval'
+    configFile: 'app/jreleaser.yml'
+    baseDirectory: 'app'
+    templateEvalType: 'assembly'
+    templateEvalInput: 'app/version.txt.tpl'
+    templateEvalTargetDirectory: 'app/generated'
+```
 
 ## Supported Commands
 
@@ -216,7 +358,10 @@ Use these values in the `command` input.
 The existing Azure Build pipeline and the manual release pipeline share the same build and test stages:
 
 - `Build` installs locked dependencies with `npm ci`, runs both task test suites, and runs the package smoke regression tests against the assembled task artifacts. It then creates one VSIX.
-- `Test` downloads that same VSIX on Ubuntu 24.04 and Windows Server 2022, with Node 16, 20, and 24. Each job verifies installation, checksums, cache reuse, executable paths, and Invoker success/failure using JReleaser 1.26.0. Logs are saved as `Smoke-<OS>-Node<version>-<JobId>` pipeline artifacts so reruns preserve each attempt's logs without name collisions.
+- `Test` downloads that same VSIX on Ubuntu 24.04 and Windows Server 2022, with Node 16, 20, and 24. Each job verifies installation, checksums, cache reuse, executable paths, and Invoker success/failure using JReleaser 1.27.0. Logs are saved as `Smoke-<OS>-Node<version>-<JobId>` pipeline artifacts so reruns preserve each attempt's logs without name collisions.
+- Both Node 24 jobs run `config` and `fullRelease` (dry run) with a configuration file in a subdirectory of a temporary Git checkout. They verify that the report stays at the repository root and exports the expected commit and project version.
+- They also verify the checksum of a nested artifact when JVM options, an argument file, or combined short options select its base directory.
+- The Node 24 jobs also run `config --assembly` outside the checkout. They check custom output paths, confirm that unchanged reports and failed commands produce no variables, and check where `init`, `template generate`, and `template eval` write files.
 - The manual release pipeline publishes the tested VSIX only after every test job succeeds. It does not repackage it.
 
 Normal CI packages use version `0.0.<BuildId>`. Release builds require a version tag and apply that version before packaging and testing. Pushing a commit does not publish an extension.
@@ -226,6 +371,37 @@ To run the smoke regression tests locally after installing dependencies in both 
 ```sh
 npm run test:smoke
 ```
+
+To test an unpacked VSIX locally, run the same script as CI. It defaults to JReleaser 1.27.0. Pass a version as
+the third argument to check another release. Append `--integration` to include the Node 24 jobs' additional checks.
+The integration checks require Git and a local checkout of this repository. They copy its current HEAD into a
+temporary repository without checking out source files. No release credentials are required.
+
+```sh
+node scripts/smoke-test-package.cjs ./unpacked-vsix ./smoke
+node scripts/smoke-test-package.cjs ./unpacked-vsix ./smoke-integration --integration
+node scripts/smoke-test-package.cjs ./unpacked-vsix ./smoke-1.26.0 1.26.0
+```
+
+## Publishing the Extension
+
+Use a three-part numeric tag such as `0.5.1` or `v0.5.1`. Either form sets the extension and both tasks to
+`0.5.1`. GitHub keeps the original tag. The build rejects tags with prerelease or build suffixes before packaging.
+The GitHub pipeline needs a previous release tag in the Git history and ignores tags with those suffixes.
+
+1. Run the `Release` pipeline (`azure-pipelines-publish-release.yml`) on a version tag such as `0.5.1`. It checks the
+   extension and task versions in the VSIX, tests the package, and publishes it to the Marketplace.
+2. After the run succeeds, select the same tag in the GitHub release pipeline (`azure-pipelines-release-github.yml`).
+   Enter the numeric **Release run ID** from the Azure Pipelines URL (`buildId`) as `releaseRunId`.
+   The pipeline verifies the run, tag, commit and completed stages, then downloads `JReleaserExtension-vsix` from
+   that run. Both pipelines log the VSIX SHA-256 for comparison.
+
+The GitHub pipeline needs read access to the Release run and its artifacts through `System.AccessToken`, plus
+`JRELEASER_GITHUB_TOKEN` as a secret variable with permission to publish releases. It uses a checksum-verified
+standalone JReleaser distribution.
+
+If the GitHub step fails, rerun only the GitHub pipeline with the same tag and run ID. For an existing release,
+JReleaser replaces matching assets and adds missing ones, preserving the release title and notes.
 
 ## Roadmap
 
