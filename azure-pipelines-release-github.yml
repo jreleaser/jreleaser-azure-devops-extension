@@ -1,24 +1,19 @@
-# Starter pipeline
-# Start with a minimal pipeline that you can customize to build and deploy your code.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
-
 name: $(Build.BuildID)
 
 trigger: none
 pr: none
 
 parameters:
-- name: version
-  displayName: Version
-  type: string
-  default: ''
+- name: releaseRunId
+  displayName: Successful Marketplace Release run ID
+  type: number
 
-resources:
-  - repo: self
+variables:
+  CLI_VERSION: '1.27.0'
+  CLI_SHA256: '6d8b981ceed0f13d67314a164c60fcf20c30b806c9a3e6aec81c670ce326aa31'
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04
 
 stages:
 - stage: Release
@@ -26,25 +21,87 @@ stages:
   - job: Release
     steps:
     - checkout: self
-      persistCredentials: true
       fetchTags: true
       fetchDepth: 0
+
+    - bash: |
+        set -euo pipefail
+        tag_pattern=$(<scripts/release-tag.pattern)
+        if [[ "$BUILD_SOURCEBRANCH" != refs/tags/* || ! "${BUILD_SOURCEBRANCH#refs/tags/}" =~ $tag_pattern ]]; then
+          echo "Select a release tag in the form X.Y.Z or vX.Y.Z." >&2
+          exit 1
+        fi
+        if [[ ! "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
+          echo "Enter a positive Release run ID." >&2
+          exit 1
+        fi
+        head=$(git rev-parse HEAD)
+        tag_commit=$(git rev-parse --verify "$BUILD_SOURCEBRANCH^{commit}")
+        source_commit=$(git rev-parse --verify "$BUILD_SOURCEVERSION^{commit}")
+        if [[ "$tag_commit" != "$head" || "$source_commit" != "$head" ]]; then
+          echo "The release tag no longer points to the checked-out commit." >&2
+          exit 1
+        fi
+        url="${SYSTEM_COLLECTIONURI}${SYSTEM_TEAMPROJECTID}/_apis/build/builds/${RELEASE_RUN_ID}"
+        get_build() {
+          curl --fail --silent --show-error -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" "$url$1?api-version=7.1"
+        }
+        definition=$(get_build "" |
+          jq -er '
+            select(.id == (env.RELEASE_RUN_ID | tonumber) and .definition.name == "Release"
+              and .status == "completed" and .result == "succeeded"
+              and .sourceBranch == env.BUILD_SOURCEBRANCH and .sourceVersion == env.BUILD_SOURCEVERSION)
+            | .definition.id | numbers') || {
+          echo "Expected a successful Release run for $BUILD_SOURCEBRANCH at $BUILD_SOURCEVERSION." >&2
+          exit 1
+        }
+        # A run can succeed with skipped stages.
+        get_build /timeline | jq -e '
+          [.records[] | select(.type == "Stage" and .result == "succeeded") | .name]
+          | index("Test") != null and index("Publish_JReleaser_Extension") != null' >/dev/null || {
+          echo "The Release run must have passed Test and published to the Marketplace." >&2
+          exit 1
+        }
+        echo "##vso[task.setvariable variable=releaseDefinitionId]$definition"
+      displayName: 'verify Release run, tag and commit'
+      env:
+        RELEASE_RUN_ID: ${{ parameters.releaseRunId }}
+        SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
     - task: DownloadPipelineArtifact@2
+      displayName: 'download the VSIX from the verified Release run'
       inputs:
         buildType: 'specific'
-        project: 'jreleaser-azure-devops-extension'
-        definition: 'Release'
-        specificBuildWithTriggering: true
-        buildVersionToDownload: 'latest'
+        project: '$(System.TeamProjectId)'
+        definition: '$(releaseDefinitionId)'
+        buildVersionToDownload: 'specific'
+        pipelineId: ${{ parameters.releaseRunId }}
         artifactName: 'JReleaserExtension-vsix'
         targetPath: '$(System.DefaultWorkingDirectory)'
-    - task: JReleaserInstaller@0
-      inputs:
-        version: '1.5.1'
-    - task: JReleaserInvoker@0
+
+    - bash: |
+        set -euo pipefail
+        python3 scripts/verify-release-vsix.py jreleaser-azure-devops-extension.vsix
+        archive="jreleaser-standalone-$CLI_VERSION-linux-x86_64.zip"
+        cd "$AGENT_TEMPDIRECTORY"
+        curl --fail --silent --show-error --location "https://github.com/jreleaser/jreleaser/releases/download/v$CLI_VERSION/$archive" -o "$archive"
+        echo "$CLI_SHA256  $archive" | sha256sum -c -
+        unzip -q "$archive"
+      displayName: 'verify the VSIX and install standalone JReleaser'
+
+    - bash: |
+        set -euo pipefail
+        export JRELEASER_TAG_NAME="${BUILD_SOURCEBRANCH#refs/tags/}"
+        export JRELEASER_PROJECT_VERSION="${JRELEASER_TAG_NAME#v}"
+        # git describe uses globs, so pass only exact release tags as matches.
+        mapfile -t tags < <(git tag --merged HEAD^ | grep -Exf scripts/release-tag.pattern)
+        if (( ${#tags[@]} == 0 )); then
+          echo "No previous release tag found." >&2
+          exit 1
+        fi
+        JRELEASER_PREVIOUS_TAG_NAME=$(git describe --tags --abbrev=0 "${tags[@]/#/--match=}" HEAD^)
+        export JRELEASER_PREVIOUS_TAG_NAME
+        "$AGENT_TEMPDIRECTORY/jreleaser-standalone-$CLI_VERSION-linux-x86_64/bin/jreleaser" release
+      displayName: 'publish the tested VSIX to GitHub'
       env:
         JRELEASER_GITHUB_TOKEN: $(JRELEASER_GITHUB_TOKEN)
-        JRELEASER_PROJECT_VERSION: ${{ parameters.version }}
-        JRELEASER_TAG_NAME: ${{ parameters.version }}
-      inputs:
-        command: 'release'

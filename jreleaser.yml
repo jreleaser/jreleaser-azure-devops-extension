@@ -14,7 +14,12 @@ project:
 release:
   github:
     owner: JReleaser
-    overwrite: true
+    skipTag: true
+    overwrite: false
+    update:
+      enabled: true
+      sections:
+        - ASSETS
     branch: main
     changelog:
       formatted: ALWAYS
