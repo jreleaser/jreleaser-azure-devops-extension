@@ -5,7 +5,7 @@ import * as toolLib from 'azure-pipelines-tool-lib/tool';
 import axios from 'axios';
 import * as tl from 'azure-pipelines-task-lib/task';
 
-const userAgent: string = 'kubelogin-installer-task';
+const userAgent: string = 'jreleaser-azure-devops-extension';
 const checksumAssetName = 'checksums_sha256.txt';
 
 export type Platform =

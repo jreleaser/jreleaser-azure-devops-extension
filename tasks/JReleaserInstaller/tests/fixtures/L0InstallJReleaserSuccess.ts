@@ -1,5 +1,6 @@
 import * as assert from 'node:assert/strict';
 import * as path from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import type { TaskLibAnswers } from 'azure-pipelines-task-lib/mock-answer';
 import { TaskMockRunner } from 'azure-pipelines-task-lib/mock-run';
 
@@ -55,7 +56,7 @@ taskRunner.registerMock('azure-pipelines-tool-lib/tool', {
   },
   prependPath: binDirectory => {
     assert.equal(binDirectory, installedBin);
-    assert.deepEqual(callOrder, ['download', 'verify', 'cache', 'unzip', 'execute']);
+    assert.deepEqual(callOrder, ['download', 'verify', 'cache', 'unzip', 'execute-start', 'execute-complete']);
     console.log('JRELEASER_INSTALL_VERIFIED');
   },
 });
@@ -65,7 +66,9 @@ taskRunner.registerMockExport('tool', executable => {
   return {
     arg: value => assert.equal(value, '--version'),
     exec: async () => {
-      callOrder.push('execute');
+      callOrder.push('execute-start');
+      await setImmediate();
+      callOrder.push('execute-complete');
       return 0;
     },
   };
