@@ -1,28 +1,11 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { getDirectoryProperty, getSeparateDirectoryValue, resolveBaseDirectory } from '../baseDirectory';
-import { ITaskContext } from '../context';
+import { DirectoryContext, resolveDirectories } from '../directories';
 import { ILogger } from '../logger';
 
-function getOutputDirectory(args: string[]): string {
-  const directory =
-    getDirectoryProperty(args, 'jreleaser.output.directory')?.value ?? process.env.JRELEASER_OUTPUT_DIRECTORY;
-  if (directory?.trim()) return directory;
-
-  for (const [index, arg] of args.entries()) {
-    if (arg === '--output-directory' || arg === '-od') {
-      return getSeparateDirectoryValue(args, index);
-    }
-    if (arg.startsWith('--output-directory=') || arg.startsWith('-od=')) {
-      return arg.slice(arg.indexOf('=') + 1);
-    }
-  }
-  return 'out';
-}
-
-export function reportDirectory(ctx: Pick<ITaskContext, 'command' | 'arguments' | 'baseDirectory'>) {
-  const { args, baseDirectory } = resolveBaseDirectory(ctx);
-  return path.resolve(baseDirectory, getOutputDirectory(args), 'jreleaser');
+export function reportDirectory(ctx: DirectoryContext) {
+  const { baseDirectory, outputDirectory } = resolveDirectories(ctx);
+  return path.resolve(baseDirectory, outputDirectory, 'jreleaser');
 }
 
 // Exports follow output.properties links as before. A summary must use a direct file

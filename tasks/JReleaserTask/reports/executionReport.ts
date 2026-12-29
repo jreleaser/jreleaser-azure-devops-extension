@@ -1,6 +1,7 @@
 import { getProperties } from 'properties-file';
 import { CommandResponse, CommandStatus } from '../commands';
 import { ITaskContext } from '../context';
+import type { DirectoryContext } from '../directories';
 import { ILogger } from '../logger';
 import { exportVariables } from '../outputProperties';
 import { reportDirectory, watchReport, canSummarizeProperties } from './reportReader';
@@ -20,10 +21,7 @@ const WITH_SUMMARY = new Set([
   'upload',
 ]);
 
-type ReportContext = Pick<
-  ITaskContext,
-  'command' | 'arguments' | 'baseDirectory' | 'exportOutputProperties' | 'setVariable' | 'publishSummary'
->;
+type ReportContext = DirectoryContext & Pick<ITaskContext, 'exportOutputProperties' | 'setVariable' | 'publishSummary'>;
 
 export function prepareExecutionReport(
   ctx: ReportContext,

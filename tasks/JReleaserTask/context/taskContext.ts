@@ -39,6 +39,10 @@ export default class TaskContext implements ITaskContext {
     return this.getInput('baseDirectory');
   }
 
+  get outputDirectory() {
+    return this.getInput('outputDirectory');
+  }
+
   get logLevel() {
     return this.getInput('logLevel');
   }

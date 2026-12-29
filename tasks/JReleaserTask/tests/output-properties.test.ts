@@ -34,6 +34,7 @@ function createFixture(t: TestContext) {
     command: 'release',
     arguments: '',
     baseDirectory,
+    outputDirectory: '',
     configFile: '',
     exportOutputProperties: true,
     setVariable: (name: string, value: string, secret?: boolean, isOutput?: boolean) => {
@@ -172,6 +173,26 @@ describe('JReleaserTask L0 output properties', () => {
       run(() => writeProperties(directory, 'projectVersion=2.0.0'));
       assert.equal(variables.length, 1, args);
       assert.equal(variables.pop()?.value, '2.0.0', args);
+    }
+  });
+
+  it('uses outputDirectory below the base directory unless overridden by the CLI, environment or -D', t => {
+    const { ctx, run, variables } = createFixture(t);
+    const absolute = path.join(ctx.baseDirectory, 'absolute reports');
+    for (const [args, input, env, expected] of [
+      ['', '@build files', '', '@build files'],
+      ['', absolute, '', absolute],
+      ['-od cli', 'input', '', 'cli'],
+      ['', 'input', 'environment', 'environment'],
+      ['-Djreleaser.output.directory=system', 'input', 'environment', 'system'],
+    ]) {
+      const nested = path.join(ctx.baseDirectory, 'nested');
+      ctx.arguments = `--basedir "${nested}" ` + args;
+      ctx.outputDirectory = input;
+      process.env.JRELEASER_OUTPUT_DIRECTORY = env;
+      const directory = path.resolve(nested, expected);
+      run(() => writeProperties(directory, 'projectVersion=1.2.3'));
+      assert.equal(variables.pop()?.value, '1.2.3', expected);
     }
   });
 

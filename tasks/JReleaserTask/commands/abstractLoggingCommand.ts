@@ -1,4 +1,4 @@
-import { resolveBaseDirectory } from '../baseDirectory';
+import { resolveDirectories } from '../directories';
 import { getGithubToken } from '../githubConnection';
 import { ITaskContext } from '../context';
 import { AbstractCommand } from './abstractCommand';
@@ -18,7 +18,7 @@ export abstract class AbstractLoggingCommand extends AbstractCommand {
   }
 
   protected override getArguments(ctx: ITaskContext): string[] {
-    const { args, baseDirectory, useBaseDirectoryEnv = false } = resolveBaseDirectory(ctx);
+    const { args, baseDirectory, useBaseDirectoryEnv = false } = resolveDirectories(ctx);
     this.baseDirectory = baseDirectory;
     this.useBaseDirectoryEnv = useBaseDirectoryEnv;
     return args;
