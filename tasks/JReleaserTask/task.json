@@ -56,6 +56,14 @@
       }
     },
     {
+      "name": "githubConnection",
+      "type": "connectedService:github:InstallationToken",
+      "label": "GitHub App service connection",
+      "required": false,
+      "visibleRule": "command = release || command = fullRelease",
+      "helpMarkDown": "Use this connection instead of JRELEASER_GITHUB_TOKEN for release or fullRelease. Leave blank to use the existing environment. Only use trusted configurations and hooks."
+    },
+    {
       "name": "arguments",
       "type": "string",
       "label": "Arguments",

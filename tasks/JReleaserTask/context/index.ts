@@ -1,5 +1,6 @@
 export interface ITaskContext {
   command: string;
+  githubConnection?: string;
   baseDirectory: string;
   logLevel: string;
   arguments: string;

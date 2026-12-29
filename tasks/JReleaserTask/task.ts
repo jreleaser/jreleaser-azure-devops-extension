@@ -47,6 +47,9 @@ export class Task {
       throw new Error(`Unknown command: ${this.ctx.command}`);
     }
     try {
+      if (this.ctx.githubConnection && this.ctx.command !== 'release' && this.ctx.command !== 'fullRelease') {
+        throw new Error('githubConnection is only supported for release and fullRelease.');
+      }
       command.initialize(this.ctx);
       this.logger.debug(`Executing options: ${command.options.join(' ')}`);
       const exportIfSuccessful = prepareOutputPropertiesExport(this.ctx, this.logger);

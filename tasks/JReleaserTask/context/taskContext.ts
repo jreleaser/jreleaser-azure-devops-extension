@@ -20,6 +20,10 @@ export default class TaskContext implements ITaskContext {
     return this.getInput('command');
   }
 
+  get githubConnection() {
+    return this.getInput('githubConnection');
+  }
+
   // Resolve task paths before template eval switches to the JReleaser base directory.
   private getPathInput(name: string) {
     const value = this.getInput(name);

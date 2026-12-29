@@ -218,12 +218,30 @@ Common inputs:
 | Input | Description |
 | --- | --- |
 | `command` | JReleaser command to run. |
+| `githubConnection` | Optional GitHub App service connection for `release` and `fullRelease`. |
 | `configFile` | Path to the JReleaser configuration file. |
 | `baseDirectory` | [Base directory](#configuration-and-base-directory) for project files and output. |
 | `dryRun` | Pass `--dry-run` to a supported command to preview its actions. |
 | `exportOutputProperties` | Export [output properties](#use-output-properties) as Azure Pipelines output variables. |
 | `arguments` | Extra command-line arguments passed to JReleaser. |
 | `logLevel` | One of `debug`, `info`, `warn`, or `quiet`. |
+
+### GitHub App authentication
+
+With JReleaser on PATH, select a GitHub App service connection authorized for this pipeline. The app needs
+Contents write access to the target repository to publish releases.
+
+```yaml
+- task: JReleaserInvoker@0
+  inputs:
+    command: release
+    githubConnection: 'my-github-connection'
+```
+
+Omit `githubConnection` to continue using the existing environment, including `JRELEASER_GITHUB_TOKEN`.
+When specified, the connection takes precedence. Missing or unsupported credentials stop the task before the
+CLI starts. The token is passed to the CLI process and inherited by its hooks. Use trusted release branches,
+configuration files and hooks. Do not run this step on untrusted pull requests.
 
 ### Configuration and base directory
 
@@ -396,9 +414,9 @@ The GitHub pipeline needs a previous release tag in the Git history and ignores 
    The pipeline verifies the run, tag, commit and completed stages, then downloads `JReleaserExtension-vsix` from
    that run. Both pipelines log the VSIX SHA-256 for comparison.
 
-The GitHub pipeline needs read access to the Release run and its artifacts through `System.AccessToken`, plus
-`JRELEASER_GITHUB_TOKEN` as a secret variable with permission to publish releases. It uses a checksum-verified
-standalone JReleaser distribution.
+Before running the GitHub pipeline, verify that the organization has installed the updated Invoker with
+`githubConnection` support. The pipeline reads the Release run and its artifacts through `System.AccessToken`.
+It runs the checksum-verified standalone CLI through the Invoker with the `jreleaser` GitHub App connection.
 
 If the GitHub step fails, rerun only the GitHub pipeline with the same tag and run ID. For an existing release,
 JReleaser replaces matching assets and adds missing ones, preserving the release title and notes.
