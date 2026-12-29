@@ -384,21 +384,28 @@ The existing Azure Build pipeline and the manual release pipeline share the same
 
 Normal CI packages use version `0.0.<BuildId>`. Release builds require a version tag and apply that version before packaging and testing. Pushing a commit does not publish an extension.
 
-To run the smoke regression tests locally after installing dependencies in both task directories:
+To run the script regression tests locally, use Node 24 and install the dependencies at the repository root
+and in both task directories:
 
 ```sh
+npm ci
+npm --prefix tasks/JReleaserInstaller ci
+npm --prefix tasks/JReleaserTask ci
 npm run test:smoke
 ```
 
-To test an unpacked VSIX locally, run the same script as CI. It defaults to JReleaser 1.27.0. Pass a version as
-the third argument to check another release. Append `--integration` to include the Node 24 jobs' additional checks.
+The build compiles the TypeScript scripts once and shares the two smoke scripts with all six test jobs.
+To test an unpacked VSIX locally, run `npm ci` and `npm run build:scripts` at the repository root with Node 24
+if you skipped the regression tests. Then use Node 16, 20, or 24 to run the compiled script.
+It defaults to JReleaser 1.27.0. Pass a version as the third argument to check another release.
+Append `--integration` to include the Node 24 jobs' additional checks.
 The integration checks require Git and a local checkout of this repository. They copy its current HEAD into a
 temporary repository without checking out source files. No release credentials are required.
 
 ```sh
-node scripts/smoke-test-package.cjs ./unpacked-vsix ./smoke
-node scripts/smoke-test-package.cjs ./unpacked-vsix ./smoke-integration --integration
-node scripts/smoke-test-package.cjs ./unpacked-vsix ./smoke-1.26.0 1.26.0
+node scripts/dist/smoke-test-package.js ./unpacked-vsix ./smoke
+node scripts/dist/smoke-test-package.js ./unpacked-vsix ./smoke-integration --integration
+node scripts/dist/smoke-test-package.js ./unpacked-vsix ./smoke-1.26.0 1.26.0
 ```
 
 ## Publishing the Extension
