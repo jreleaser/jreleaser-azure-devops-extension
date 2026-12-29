@@ -9,7 +9,7 @@
     "test": "tsc --project tsconfig.test.json && cd dist/tests && node --test"
   },
   "dependencies": {
-    "azure-pipelines-task-lib": "5.281.2",
+    "azure-pipelines-task-lib": "5.285.0",
     "properties-file": "^5.0.8"
   },
   "overrides": {
