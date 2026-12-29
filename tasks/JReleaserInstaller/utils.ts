@@ -6,6 +6,7 @@ import axios from 'axios';
 import * as tl from 'azure-pipelines-task-lib/task';
 
 const userAgent: string = 'jreleaser-azure-devops-extension';
+const releasesUrl = 'https://api.github.com/repos/jreleaser/jreleaser/releases';
 const checksumAssetName = 'checksums_sha256.txt';
 
 export type Platform =
@@ -26,10 +27,13 @@ type NodeDiagnosticReport = {
 
 type GetNodeDiagnosticReport = () => NodeDiagnosticReport | undefined;
 
-export interface JReleaserRelease {
+export interface JReleaserArchive {
   readonly version: string;
   readonly platform: Platform;
   readonly name: string;
+}
+
+export interface JReleaserRelease extends JReleaserArchive {
   readonly releaseUrl: string;
   readonly checksumUrl: string;
 }
@@ -76,7 +80,7 @@ export function resolvePlatform(platform: string = os.platform(), arch: string =
 }
 
 export async function getLatestVersion(): Promise<string> {
-  const response = await axios.get('https://api.github.com/repos/jreleaser/jreleaser/releases/latest', {
+  const response = await axios.get(`${releasesUrl}/latest`, {
     headers: {
       'User-Agent': userAgent,
     },
@@ -85,34 +89,22 @@ export async function getLatestVersion(): Promise<string> {
   return response.data['tag_name'].replace('v', '');
 }
 
+export function resolveArchive(input: string, standalone: boolean, platform = resolvePlatform()): JReleaserArchive {
+  const version = toolLib.cleanVersion(input);
+  if (!version) throw new Error(`Invalid version ${input}`);
+
+  const name = standalone ? `jreleaser-standalone-${version}-${platform}` : `jreleaser-tool-provider-${version}`;
+  return { version, platform, name };
+}
+
 export async function getJReleaserRelease(
-  version: string,
-  standalone: boolean,
-  platform?: Platform,
+  archive: JReleaserArchive,
   releaseAssets?: JReleaserReleaseAsset[],
 ): Promise<JReleaserRelease> {
-  let tagVersion = version;
-  if (version === 'latest') {
-    version = await getLatestVersion();
-  }
-
-  version = toolLib.cleanVersion(version);
-  if (!version) {
-    throw new Error(`Invalid version ${version}`);
-  }
-
-  if (!version.startsWith('v')) {
-    tagVersion = 'v' + version;
-  }
-
-  platform = platform || resolvePlatform();
-
-  const releaseName = standalone ? `jreleaser-standalone-${version}-${platform}` : `jreleaser-tool-provider-${version}`;
-  const releaseAssetName = `${releaseName}.zip`;
-
+  const releaseAssetName = `${archive.name}.zip`;
   if (!releaseAssets) {
     try {
-      const response = await axios.get(`https://api.github.com/repos/jreleaser/jreleaser/releases/tags/${tagVersion}`, {
+      const response = await axios.get(`${releasesUrl}/tags/v${archive.version}`, {
         headers: {
           'User-Agent': userAgent,
         },
@@ -137,10 +129,8 @@ export async function getJReleaserRelease(
   }
 
   return {
-    version: version,
-    platform: platform,
-    name: releaseName,
-    releaseUrl: releaseUrl,
+    ...archive,
+    releaseUrl,
     checksumUrl: chksumUrl,
   };
 }

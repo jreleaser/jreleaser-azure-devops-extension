@@ -13,7 +13,7 @@ changelogs, sign artifacts, and publish packages.
 ## Prerequisites
 
 Install the [JReleaser extension](https://marketplace.visualstudio.com/items?itemName=JReleaser.jreleaser-azure-devops-extension)
-in your Azure DevOps organization. The Installer needs access to GitHub to look up releases and download archives.
+in your Azure DevOps organization. The Installer needs GitHub access to resolve `latest` or download an uncached version.
 If `jreleaser` is already on the agent's `PATH`, you can skip the Installer.
 
 ## Quick Start
@@ -234,6 +234,10 @@ The Installer defaults to `version: 'latest'`. Pin a version such as `'1.27.0'` 
 
 The Installer selects a standalone archive for the agent's platform. JReleaser 1.27.0 provides x64 and ARM64
 archives for Linux (glibc and musl), macOS, and Windows. Available archives depend on the selected release.
+
+For a pinned version, the Installer checks the agent's tool cache for the matching platform archive before
+contacting GitHub. A cache hit needs no GitHub access. With `latest`, the Installer first asks GitHub which
+version to use, then checks the cache for that version.
 
 On a cache miss, the Installer verifies the archive's SHA-256 checksum and stores it in the Azure Pipelines tool
 cache. It extracts the archive and runs the installed executable with `--version` before adding it to `PATH`
