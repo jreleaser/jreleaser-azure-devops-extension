@@ -406,6 +406,16 @@
       "helpMarkDown": "Export Azure Pipelines output variables when a successful command creates or updates `output.properties`. Not supported for `custom`, `env`, `init`, `jsonSchema`, or `templateGenerate`.",
       "groupName": "advancedArguments",
       "required": false
+    },
+    {
+      "name": "publishSummary",
+      "type": "boolean",
+      "label": "Publish pipeline summary",
+      "defaultValue": "false",
+      "helpMarkDown": "Add a Markdown summary to the pipeline run after a successful command. Includes selected project details and fresh SHA-256 checksums and changelog text when available. Only enable for reports safe to share with run viewers.",
+      "groupName": "advancedArguments",
+      "visibleRule": "command = release || command = fullRelease || command = changelog || command = checksum || command = assemble || command = package || command = publish || command = deploy || command = sign || command = upload",
+      "required": false
     }
   ],
   "execution": {

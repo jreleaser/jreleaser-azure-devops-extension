@@ -3,7 +3,7 @@ import { ITaskContext } from './context';
 import * as toolrunner from 'azure-pipelines-task-lib/toolrunner';
 import * as tasks from 'azure-pipelines-task-lib/task';
 import { ILogger } from './logger';
-import { prepareOutputPropertiesExport } from './outputProperties';
+import { prepareExecutionReport } from './reports/executionReport';
 
 export class Task {
   private readonly commands: { [name: string]: commands.ICommand };
@@ -52,9 +52,9 @@ export class Task {
       }
       command.initialize(this.ctx);
       this.logger.debug(`Executing options: ${command.options.join(' ')}`);
-      const exportIfSuccessful = prepareOutputPropertiesExport(this.ctx, this.logger);
+      const report = prepareExecutionReport(this.ctx, this.logger, tasks.uploadSummary);
       response = await command.exec();
-      exportIfSuccessful?.(response);
+      report?.(response);
     } catch (error) {
       response = new commands.CommandResponse(commands.CommandStatus.Failed, error.message);
       this.logger.error(error.message);

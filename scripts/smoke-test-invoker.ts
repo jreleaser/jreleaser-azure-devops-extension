@@ -68,9 +68,21 @@ release:
 `,
     );
     const task: NodeJS.ProcessEnv = { ...inputs, INPUT_COMMAND: command };
-    if (command === 'fullRelease') task.INPUT_DRYRUN = 'true';
+    if (command === 'fullRelease') {
+      task.INPUT_DRYRUN = 'true';
+      task.INPUT_PUBLISHSUMMARY = 'true';
+    }
     const text = invoke(`git-${command}`, task, false, repo);
     if (command === 'fullRelease') assert.match(text, /\[command\].*--dry-run\b/);
+    const summaries = [...text.matchAll(/^##vso\[task\.uploadsummary[^\]]*\]([^\r\n]+)/gm)];
+    assert.equal(summaries.length, command === 'fullRelease' ? 1 : 0);
+    if (summaries.length) {
+      const markdown = fs.readFileSync(summaries[0][1], 'utf8');
+      assert.match(markdown, /Dry run completed/);
+      assert.ok(markdown.includes(version));
+      assert.ok(markdown.includes(head.slice(0, 7)));
+      assert.doesNotMatch(markdown, /unused-offline-fixture/);
+    }
     checkReport(path.join(repo, 'out'), text, version, head);
     assert.ok(!fs.existsSync(path.join(app, 'out', 'jreleaser', 'output.properties')));
   }

@@ -6,6 +6,7 @@ export interface ITaskContext {
   arguments: string;
   dryRun: boolean;
   exportOutputProperties: boolean;
+  publishSummary?: boolean;
   setVariable: (name: string, val: string, secret?: boolean, isOutput?: boolean) => void;
 
   // AbstractModelCommand

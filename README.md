@@ -115,6 +115,37 @@ steps:
     arguments: 'env --settings-file "$(System.DefaultWorkingDirectory)/jreleaser.properties"'
 ```
 
+## Publish a pipeline summary
+
+Set `publishSummary: true` to add a Markdown report to the Azure Pipelines run. For example, after installing
+JReleaser and building your artifacts, use a dry run to preview the release. Configure any credentials your project
+requires, including for dry runs.
+
+```yaml
+- task: JReleaserInvoker@0
+  inputs:
+    command: release
+    dryRun: true
+    publishSummary: true
+```
+
+Open the pipeline run and select **Extensions** next to **Summary** to view the report.
+Each invocation that publishes a summary adds a separate report.
+
+The summary reports CLI success or an explicit dry run, without claiming that a release was published.
+Use the `dryRun` input or a literal `--dry-run` argument for the dry-run label. The Invoker cannot inspect
+flags in argument files. You can enable `exportOutputProperties` independently.
+
+Supported commands are `release`, `fullRelease`, `changelog`, `checksum`, `assemble`, `package`, `publish`,
+`deploy`, `sign`, and `upload`. The Invoker reads selected project and Git fields from a fresh
+`jreleaser/output.properties` under the [output directory](#output-file-location). It includes up to 20
+SHA-256 entries and 20 lines of changelog text when those files are updated. Optional reports larger than
+4 MiB are skipped. Failed commands and missing or unchanged properties produce no summary.
+A summary generation error is a warning and does not change the command result.
+
+Only enable summaries for metadata, filenames and changelogs safe for everyone who can view the run.
+The task does not include raw logs or arbitrary properties. Treat summary content as visible to run viewers.
+
 ## Use Output Properties
 
 Set `exportOutputProperties: true` and give the Invoker step a `name`. The task exports variables only when a
@@ -222,6 +253,7 @@ Common inputs:
 | `configFile` | Path to the JReleaser configuration file. |
 | `baseDirectory` | [Base directory](#configuration-and-base-directory) for project files and output. |
 | `dryRun` | Pass `--dry-run` to a supported command to preview its actions. |
+| `publishSummary` | Add a [pipeline summary](#publish-a-pipeline-summary) after success. Defaults to `false`. |
 | `exportOutputProperties` | Export [output properties](#use-output-properties) as Azure Pipelines output variables. |
 | `arguments` | Extra command-line arguments passed to JReleaser. |
 | `logLevel` | One of `debug`, `info`, `warn`, or `quiet`. |

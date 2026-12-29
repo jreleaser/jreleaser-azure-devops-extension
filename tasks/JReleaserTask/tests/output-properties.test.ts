@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import type { TestContext } from 'node:test';
 import { CommandResponse, CommandStatus } from '../commands';
-import { prepareOutputPropertiesExport } from '../outputProperties';
+import { prepareExecutionReport } from '../reports/executionReport';
 
 function writeProperties(directory: string, contents: string) {
   const outputDirectory = path.join(directory, 'jreleaser');
@@ -47,7 +47,7 @@ function createFixture(t: TestContext) {
     debug: (message: string) => debugMessages.push(message),
   };
   function run(write?: () => void, status = CommandStatus.Success) {
-    const exportIfSuccessful = prepareOutputPropertiesExport(ctx, logger);
+    const exportIfSuccessful = prepareExecutionReport(ctx, logger, () => assert.fail('unexpected summary'));
     write?.();
     exportIfSuccessful?.(new CommandResponse(status, 'test command'));
   }

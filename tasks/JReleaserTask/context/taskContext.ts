@@ -63,6 +63,10 @@ export default class TaskContext implements ITaskContext {
     return this.getBoolInput('exportOutputProperties');
   }
 
+  get publishSummary() {
+    return this.getBoolInput('publishSummary');
+  }
+
   // AbstractPlatformAwareModelCommand
   get selectCurrentPlatform() {
     return this.getBoolInput('selectCurrentPlatform');
