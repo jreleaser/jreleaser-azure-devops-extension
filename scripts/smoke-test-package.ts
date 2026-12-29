@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Runs the unpacked VSIX without Azure credentials or publishing anything.
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const { createRequire } = require('node:module');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+import { verifyInvoker } from './smoke-test-invoker';
 
 const args = process.argv.slice(2);
 const integration = args[args.length - 1] === '--integration';
@@ -12,7 +14,7 @@ if (integration) args.pop();
 const [packageDirectory, outputDirectory, version = '1.27.0'] = args;
 assert.ok(
   packageDirectory && outputDirectory && args.length <= 3,
-  'Usage: node scripts/smoke-test-package.cjs <unpacked-vsix> <output-directory> [jreleaser-version] [--integration]',
+  'Usage: node scripts/dist/smoke-test-package.js <unpacked-vsix> <output-directory> [jreleaser-version] [--integration]',
 );
 const root = path.resolve(packageDirectory);
 const output = path.resolve(outputDirectory);
@@ -20,11 +22,11 @@ fs.mkdirSync(output, { recursive: true });
 const summaryPath = path.join(output, 'summary.json');
 fs.rmSync(summaryPath, { force: true });
 assert.match(version, /^\d+\.\d+\.\d+$/);
-const runtime = fs.mkdtempSync(path.join(output, 'runtime-'));
-const checks = [];
+const runtime = fs.realpathSync(fs.mkdtempSync(path.join(output, 'runtime-')));
+const checks: { name: string; exitCode: number | null; expectedFailure: boolean }[] = [];
 try {
   for (const dir of ['temp', 'tools', 'home']) fs.mkdirSync(path.join(runtime, dir));
-  const env = {};
+  const env: NodeJS.ProcessEnv = {};
   for (const key of [
     'PATH',
     'Path',
@@ -49,7 +51,7 @@ try {
     AGENT_TOOLSDIRECTORY: path.join(runtime, 'tools'),
     AGENT_WORKFOLDER: runtime,
   });
-  function run(name, args, inputs = {}, failure = false, cwd = runtime) {
+  function run(name: string, args: string[], inputs: NodeJS.ProcessEnv = {}, failure = false, cwd = runtime) {
     const result = spawnSync(process.execPath, args, {
       cwd,
       env: { ...env, ...inputs },
@@ -77,7 +79,8 @@ try {
   const toolReq = createRequire(req.resolve('azure-pipelines-tool-lib/package.json'));
   assert.equal(req.resolve('azure-pipelines-task-lib/task'), toolReq.resolve('azure-pipelines-task-lib/task'));
   const pathKey = Object.keys(env).find(key => key.toLowerCase() === 'path');
-  function installedEnvironment(stage, text) {
+  function installedEnvironment(stage: string, text: string) {
+    assert.ok(pathKey);
     const paths = [...text.matchAll(/^##vso\[task.prependpath\]([^\r\n]+)/gm)];
     assert.equal(paths.length, 1, 'Installer must publish exactly one bin directory');
     const bin = paths[0][1];
@@ -119,7 +122,7 @@ try {
   assert.ok(cached.includes(`jreleaser ${version}`));
   const inputs = installedEnvironment('cache', cached);
   const runner = path.join(invoker, 'dist/jreleaserTask.js');
-  function invoke(name, taskInputs, failure = false, cwd = runtime) {
+  function invoke(name: string, taskInputs: NodeJS.ProcessEnv, failure = false, cwd = runtime) {
     const text = run(name, [runner], { ...inputs, ...taskInputs }, failure, cwd);
     if (!failure) assert.match(text, /##vso\[task\.complete result=Succeeded/);
     return text;
@@ -131,7 +134,6 @@ try {
   invoke('invalid-option', { INPUT_COMMAND: 'custom', INPUT_ARGUMENTS: '--invalid-smoke-test-option' }, true);
 
   if (integration) {
-    const verifyInvoker = require('./smoke-test-invoker.cjs');
     verifyInvoker(runtime, invoke, env);
   }
 } finally {

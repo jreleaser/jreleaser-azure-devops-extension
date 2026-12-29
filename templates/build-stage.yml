@@ -172,5 +172,16 @@ stages:
     - ${{ if eq(parameters.release, true) }}:
       - script: node scripts/dist/verify-release-vsix.js "$(Build.ArtifactStagingDirectory)/jreleaser-azure-devops-extension.vsix"
         displayName: 'verify packaged extension and task versions against the tag'
+    - task: CopyFiles@2
+      displayName: 'stage compiled smoke scripts'
+      inputs:
+        SourceFolder: '$(Build.SourcesDirectory)/scripts/dist'
+        Contents: 'smoke-test-*.js'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)/smoke-scripts'
+    - bash: echo "##vso[task.setvariable variable=artifactName;isOutput=true]JReleaserSmokeScripts-$(System.JobId)"
+      name: smokeScripts
+      displayName: 'identify smoke scripts for this build attempt'
+    - publish: '$(Build.ArtifactStagingDirectory)/smoke-scripts'
+      artifact: '$(smokeScripts.artifactName)'
     - publish: '$(Build.ArtifactStagingDirectory)/jreleaser-azure-devops-extension.vsix'
       artifact: JReleaserExtension-vsix

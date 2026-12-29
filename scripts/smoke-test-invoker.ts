@@ -1,10 +1,12 @@
-const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
-const { createHash } = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 
-function checkOutput(text, key, expected) {
+type Invoke = (name: string, inputs: NodeJS.ProcessEnv, failure?: boolean, cwd?: string) => string;
+
+function checkOutput(text: string, key: string, expected: string) {
   const outputs = text.matchAll(/^##vso\[task\.setvariable variable=(\w+);isOutput=true;[^\]]*\](.*)$/gm);
   const values = Array.from(outputs)
     .filter(match => match[1] === key)
@@ -12,7 +14,7 @@ function checkOutput(text, key, expected) {
   assert.deepEqual(values, [expected], key);
 }
 
-function checkReport(directory, text, version, head) {
+function checkReport(directory: string, text: string, version: string, head?: string) {
   const report = fs.readFileSync(path.join(directory, 'jreleaser', 'output.properties'), 'utf8').split(/\r?\n/);
   assert.ok(report.includes(`projectVersion=${version}`), directory);
   checkOutput(text, 'JRELEASER_PROJECTVERSION', version);
@@ -22,11 +24,20 @@ function checkReport(directory, text, version, head) {
   }
 }
 
-function verifyGitProject(runtime, invoke, env) {
+function verifyGitProject(runtime: string, invoke: Invoke, env: NodeJS.ProcessEnv) {
   const repo = path.join(runtime, 'checkout');
-  const git = (...args) => execFileSync('git', args, { cwd: runtime, env, encoding: 'utf8' }).trim();
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: runtime, env, encoding: 'utf8' }).trim();
   // Reuse a real HEAD without checking out files or writing to the source repository.
-  git('clone', '--quiet', '--no-local', '--no-checkout', '--no-tags', '--depth=1', path.resolve(__dirname, '..'), repo);
+  git(
+    'clone',
+    '--quiet',
+    '--no-local',
+    '--no-checkout',
+    '--no-tags',
+    '--depth=1',
+    path.resolve(__dirname, '../..'),
+    repo,
+  );
   git('-C', repo, 'remote', 'set-url', 'origin', 'https://github.com/example/smoke.git');
   const head = git('-C', repo, 'rev-parse', 'HEAD');
   const app = path.join(repo, 'nested project');
@@ -42,7 +53,7 @@ function verifyGitProject(runtime, invoke, env) {
   for (const [command, version] of [
     ['config', '3.0.0'],
     ['fullRelease', '3.0.1'],
-  ]) {
+  ] as const) {
     fs.writeFileSync(
       configFile,
       `project:
@@ -56,7 +67,7 @@ release:
       enabled: false
 `,
     );
-    const task = { ...inputs, INPUT_COMMAND: command };
+    const task: NodeJS.ProcessEnv = { ...inputs, INPUT_COMMAND: command };
     if (command === 'fullRelease') task.INPUT_DRYRUN = 'true';
     const text = invoke(`git-${command}`, task, false, repo);
     if (command === 'fullRelease') assert.match(text, /\[command\].*--dry-run\b/);
@@ -80,7 +91,7 @@ release:
     ['short-options', { INPUT_ARGUMENTS: `-ib"${base}"`, INPUT_LOGLEVEL: '' }],
     ['property-argument-file', { INPUT_ARGUMENTS: '-Djreleaser.basedir=. @release.args' }],
     ['property-short-options', { INPUT_ARGUMENTS: `-Djreleaser.basedir=. -ib"${base}"`, INPUT_LOGLEVEL: '' }],
-  ]) {
+  ] as const) {
     const output = path.join(runtime, name);
     const task = {
       ...inputs,
@@ -96,9 +107,9 @@ release:
   }
 
   // A hook inherits the selected task directory even when the agent supplied a different value.
-  fs.appendFileSync(configFile, 'hooks:\n  command:\n    before:\n      - cmd: node check-basedir.cjs\n');
+  fs.appendFileSync(configFile, 'hooks:\n  command:\n    before:\n      - cmd: node check-basedir.js\n');
   fs.writeFileSync(
-    path.join(app, 'check-basedir.cjs'),
+    path.join(app, 'check-basedir.js'),
     "require('node:fs').writeFileSync('hook-basedir.txt', process.env.JRELEASER_BASEDIR || '');\n",
   );
   const text = invoke(
@@ -117,7 +128,7 @@ release:
   checkReport(path.join(app, 'out'), text, '3.0.1', head);
 }
 
-module.exports = function verifyInvoker(runtime, invoke, env) {
+export function verifyInvoker(runtime: string, invoke: Invoke, env: NodeJS.ProcessEnv) {
   verifyGitProject(runtime, invoke, env);
 
   const project = path.join(runtime, 'sample project');
@@ -131,7 +142,7 @@ module.exports = function verifyInvoker(runtime, invoke, env) {
     INPUT_EXPORTOUTPUTPROPERTIES: 'true',
   };
 
-  function checkConfig(name, version, directory, inputs) {
+  function checkConfig(name: string, version: string, directory: string, inputs: NodeJS.ProcessEnv) {
     fs.writeFileSync(configFile, `project:\n  name: smoke\n  version: '${version}'\n`);
     checkReport(path.join(runtime, directory), invoke(name, inputs), version);
   }
@@ -186,7 +197,7 @@ module.exports = function verifyInvoker(runtime, invoke, env) {
         INPUT_EXPORTOUTPUTPROPERTIES: 'true',
       },
     ],
-  ]) {
+  ] as const) {
     const output = path.join(target, 'version');
     fs.writeFileSync(output, 'replace');
     const text = invoke(name, {
@@ -200,7 +211,7 @@ module.exports = function verifyInvoker(runtime, invoke, env) {
     });
     assert.equal(fs.readFileSync(other, 'utf8'), 'keep');
     assert.equal(fs.readFileSync(output, 'utf8'), '2.0.0');
-    if (options.INPUT_EXPORTOUTPUTPROPERTIES) checkReport(path.join(project, '@logs'), text, '2.0.0');
+    if ('INPUT_EXPORTOUTPUTPROPERTIES' in options) checkReport(path.join(project, '@logs'), text, '2.0.0');
   }
 
   const generated = path.join(runtime, 'generated files');
@@ -219,4 +230,4 @@ module.exports = function verifyInvoker(runtime, invoke, env) {
   const template = path.join('src', 'jreleaser', 'distributions', 'sample', 'brew', 'formula.rb.tpl');
   assert.ok(fs.statSync(path.join(generated, template)).size > 0);
   assert.ok(!fs.existsSync(path.join(runtime, template)));
-};
+}

@@ -1,6 +1,8 @@
 stages:
 - stage: Test
   dependsOn: Build
+  variables:
+    smokeArtifact: $[ stageDependencies.Build.Build_JReleaser_Extension.outputs['smokeScripts.artifactName'] ]
   jobs:
   - job: Smoke_Package
     strategy:
@@ -47,7 +49,12 @@ stages:
       inputs:
         archiveFilePatterns: '$(Pipeline.Workspace)/JReleaserExtension-vsix/jreleaser-azure-devops-extension.vsix'
         destinationFolder: '$(Agent.TempDirectory)/jreleaser-extension'
-    - script: node scripts/smoke-test-package.cjs "$(Agent.TempDirectory)/jreleaser-extension" "$(Build.ArtifactStagingDirectory)/smoke" $(smokeArgs)
+    - task: DownloadPipelineArtifact@2
+      displayName: 'download compiled smoke scripts'
+      inputs:
+        artifact: '$(smokeArtifact)'
+        path: $(Build.SourcesDirectory)/scripts/dist
+    - script: node scripts/dist/smoke-test-package.js "$(Agent.TempDirectory)/jreleaser-extension" "$(Build.ArtifactStagingDirectory)/smoke" $(smokeArgs)
       displayName: 'verify packaged Installer and Invoker'
     - publish: '$(Build.ArtifactStagingDirectory)/smoke'
       displayName: 'publish smoke logs'

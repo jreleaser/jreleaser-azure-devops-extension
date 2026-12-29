@@ -1,11 +1,11 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { test } = require('node:test');
-const runSmoke = require('./run-smoke.cjs');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { runSmoke } from './run-smoke';
 
-function createInstallerProbe(packageDirectory, source) {
+function createInstallerProbe(packageDirectory: string, source: string) {
   const modules = path.join(packageDirectory, 'tasks/JReleaserInstaller/node_modules');
   fs.mkdirSync(path.join(modules, 'azure-pipelines-tool-lib'), { recursive: true });
   fs.mkdirSync(path.join(modules, 'azure-pipelines-task-lib'));

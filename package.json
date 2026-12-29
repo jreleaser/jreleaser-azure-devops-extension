@@ -7,7 +7,7 @@
     "release:set-version": "npm run build:scripts && node scripts/dist/set-release-version.js",
     "package:test": "npx --yes tfx-cli@0.14.0 extension create --manifest-globs jreleaser-azure-devops-extension.json",
     "test:smoke": "npm --prefix tasks/JReleaserInstaller run build && npm --prefix tasks/JReleaserTask run build && npm run test:scripts",
-    "test:scripts": "npm run build:scripts && cd scripts/tests && node --test package-path.test.cjs smoke-test-package.test.cjs && cd ../dist/tests && node --test",
+    "test:scripts": "npm run build:scripts && cd scripts/dist/tests && node --test",
     "format": "prettier --write .",
     "format-check": "prettier --check ."
   },

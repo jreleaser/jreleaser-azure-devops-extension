@@ -1,22 +1,30 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { test } = require('node:test');
-const runSmoke = require('./run-smoke.cjs');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { runSmoke } from './run-smoke';
 
-const repo = path.resolve(__dirname, '../..');
+const repo = path.resolve(__dirname, '../../..');
 const isWindows = process.platform === 'win32';
 const launcher = isWindows ? 'jreleaser.cmd' : 'jreleaser';
 const expectedVersion = '1.27.0';
 
-function runPackageSmoke(t, { missingStage, executable = true, useHostPathForValidation = false, failOn } = {}) {
+function runPackageSmoke(
+  t: TestContext,
+  {
+    missingStage,
+    executable = true,
+    useHostPathForValidation = false,
+    failOn,
+  }: { missingStage?: string; executable?: boolean; useHostPathForValidation?: boolean; failOn?: string } = {},
+) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jreleaser-path-test-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const packageDirectory = path.join(root, 'package');
   const calls = path.join(root, 'calls.txt');
   fs.writeFileSync(calls, '');
-  const program = (label, failureArg = '--invalid-smoke-test-option') =>
+  const program = (label: string, failureArg = '--invalid-smoke-test-option') =>
     isWindows
       ? `@echo off\r\necho ${label}>>"${calls}"\r\nif "%~1"=="${failureArg}" exit /b 2\r\necho jreleaser ${expectedVersion}\r\n`
       : `#!${process.execPath}\nrequire('node:fs').appendFileSync(${JSON.stringify(calls)}, ${JSON.stringify(
@@ -82,6 +90,7 @@ function runPackageSmoke(t, { missingStage, executable = true, useHostPathForVal
   const output = path.join(root, 'output');
   const env = { ...process.env };
   const pathKey = Object.keys(env).find(key => key.toLowerCase() === 'path');
+  assert.ok(pathKey);
   env[pathKey] = host + path.delimiter + env[pathKey];
   const result = runSmoke(packageDirectory, output, { env });
   assert.deepEqual(
@@ -129,10 +138,10 @@ test('uses the installed executable for cold install, cache and Invoker', t => {
   const { result, output, calls } = runPackageSmoke(t);
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(calls, /host/);
-  const summary = JSON.parse(fs.readFileSync(path.join(output, 'summary.json')));
+  const summary = JSON.parse(fs.readFileSync(path.join(output, 'summary.json'), 'utf8'));
   assert.equal(summary.jreleaser, expectedVersion);
   assert.deepEqual(
-    summary.checks.map(check => check.name),
+    summary.checks.map((check: { name: string }) => check.name),
     ['input', 'install', 'install-path', 'cache', 'cache-path', 'version', 'config', 'invalid-option'],
   );
 });
