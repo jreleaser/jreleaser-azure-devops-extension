@@ -412,7 +412,11 @@ node scripts/dist/smoke-test-package.js ./unpacked-vsix ./smoke-1.26.0 1.26.0
 
 Use a three-part numeric tag such as `0.5.1` or `v0.5.1`. Either form sets the extension and both tasks to
 `0.5.1`. GitHub keeps the original tag. The build rejects tags with prerelease or build suffixes before packaging.
-The GitHub pipeline needs a previous release tag in the Git history and ignores tags with those suffixes.
+
+Release notes start at the most recently published stable GitHub release with a lower version and a tag
+on an ancestor of the selected commit. For example, if only `0.5.1` was published and `0.6.0` was tagged,
+the notes for `0.6.1` cover `0.5.1..0.6.1`. The pipeline stops before publishing if it cannot read the
+public GitHub release list or find a qualifying release.
 
 1. Run the `Release` pipeline (`azure-pipelines-publish-release.yml`) on a version tag such as `0.5.1`. It checks the
    extension and task versions in the VSIX, tests the package, and publishes it to the Marketplace.

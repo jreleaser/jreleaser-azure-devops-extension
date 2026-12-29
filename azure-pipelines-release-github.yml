@@ -100,17 +100,12 @@ stages:
         set -euo pipefail
         export JRELEASER_TAG_NAME="${BUILD_SOURCEBRANCH#refs/tags/}"
         export JRELEASER_PROJECT_VERSION="${JRELEASER_TAG_NAME#v}"
-        # git describe uses globs, so pass only exact release tags as matches.
-        mapfile -t tags < <(git tag --merged HEAD^ | grep -Exf scripts/release-tag.pattern)
-        if (( ${#tags[@]} == 0 )); then
-          echo "No previous release tag found." >&2
-          exit 1
-        fi
-        JRELEASER_PREVIOUS_TAG_NAME=$(git describe --tags --abbrev=0 "${tags[@]/#/--match=}" HEAD^)
+        JRELEASER_PREVIOUS_TAG_NAME=$(node scripts/dist/previous-release.js "$JRELEASER_TAG_NAME")
+        echo "Generating release notes for $JRELEASER_PREVIOUS_TAG_NAME..$JRELEASER_TAG_NAME"
         echo "##vso[task.setvariable variable=releaseTagName]$JRELEASER_TAG_NAME"
         echo "##vso[task.setvariable variable=releaseVersion]$JRELEASER_PROJECT_VERSION"
         echo "##vso[task.setvariable variable=previousTagName]$JRELEASER_PREVIOUS_TAG_NAME"
-      displayName: 'resolve release version and previous tag'
+      displayName: 'resolve the previous published GitHub release'
 
     - task: JReleaserInvoker@0
       displayName: 'publish the tested VSIX to GitHub'
