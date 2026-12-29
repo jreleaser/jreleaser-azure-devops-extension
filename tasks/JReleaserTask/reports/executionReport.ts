@@ -1,6 +1,5 @@
 import { getProperties } from 'properties-file';
 import { CommandResponse, CommandStatus } from '../commands';
-import { parseArgumentLine } from '../commands/abstractCommand';
 import { ITaskContext } from '../context';
 import { ILogger } from '../logger';
 import { exportVariables } from '../outputProperties';
@@ -24,9 +23,14 @@ const WITH_SUMMARY = new Set([
 type ReportContext = Pick<
   ITaskContext,
   'command' | 'arguments' | 'baseDirectory' | 'exportOutputProperties' | 'setVariable' | 'publishSummary'
-> & { dryRun?: boolean };
+>;
 
-export function prepareExecutionReport(ctx: ReportContext, logger: ILogger, upload: (file: string) => void) {
+export function prepareExecutionReport(
+  ctx: ReportContext,
+  options: readonly string[],
+  logger: ILogger,
+  upload: (file: string) => void,
+) {
   const { command, exportOutputProperties, publishSummary: requested } = ctx;
   if (!exportOutputProperties && !requested) return;
   if (exportOutputProperties && WITHOUT_REPORT.has(command)) {
@@ -67,8 +71,7 @@ export function prepareExecutionReport(ctx: ReportContext, logger: ILogger, uplo
     if (!summary) return;
 
     try {
-      const dryRun =
-        !!ctx.dryRun || parseArgumentLine(ctx.arguments || '').some(arg => /^--dry-run(=true)?$/.test(arg));
+      const dryRun = options.some(arg => /^--dry-run(=true)?$/.test(arg));
       publishSummary(
         { command, dryRun, values, checksums: checksums?.()?.toString(), changelog: changelog?.()?.toString() },
         upload,

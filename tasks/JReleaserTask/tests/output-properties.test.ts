@@ -47,7 +47,7 @@ function createFixture(t: TestContext) {
     debug: (message: string) => debugMessages.push(message),
   };
   function run(write?: () => void, status = CommandStatus.Success) {
-    const exportIfSuccessful = prepareExecutionReport(ctx, logger, () => assert.fail('unexpected summary'));
+    const exportIfSuccessful = prepareExecutionReport(ctx, [], logger, () => assert.fail('unexpected summary'));
     write?.();
     exportIfSuccessful?.(new CommandResponse(status, 'test command'));
   }

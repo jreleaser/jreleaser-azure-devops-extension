@@ -52,7 +52,7 @@ export class Task {
       }
       command.initialize(this.ctx);
       this.logger.debug(`Executing options: ${command.options.join(' ')}`);
-      const report = prepareExecutionReport(this.ctx, this.logger, tasks.uploadSummary);
+      const report = prepareExecutionReport(this.ctx, command.options, this.logger, tasks.uploadSummary);
       response = await command.exec();
       report?.(response);
     } catch (error) {

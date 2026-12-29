@@ -4,56 +4,13 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import type { ToolRunner } from 'azure-pipelines-task-lib/toolrunner';
-import type { ITaskContext } from '../context';
+import { createContext } from './createContext';
 import { JReleaserCustom } from '../commands/custom';
 import { JReleaserInit } from '../commands/init';
 import { JReleaserRelease } from '../commands/release';
 import { JReleaserTemplateEval } from '../commands/templateEval';
 import { JReleaserTemplateGenerate } from '../commands/templateGenerate';
 import { resolveBaseDirectory } from '../baseDirectory';
-
-function createContext(argumentsValue: string, overrides: Partial<ITaskContext> = {}): ITaskContext {
-  return {
-    command: 'custom',
-    baseDirectory: '',
-    logLevel: '',
-    arguments: argumentsValue,
-    dryRun: false,
-    exportOutputProperties: false,
-    setVariable: () => {},
-    configFile: '',
-    strict: false,
-    gitRootSearch: false,
-    properties: '',
-    selectCurrentPlatform: false,
-    selectPlatform: '',
-    rejectPlatform: '',
-    distribution: '',
-    packager: '',
-    excludeDistribution: '',
-    excludePackager: '',
-    initFormat: '',
-    initOverwrite: false,
-    configType: '',
-    configFull: false,
-    templateEvalTargetDirectory: '',
-    templateEvalOverwrite: false,
-    templateInputType: '',
-    templateEvalInput: '',
-    templateEvalType: '',
-    templateGenerateType: 'packager',
-    templateGenerateAnnouncer: '',
-    templateGenerateAssemblerType: '',
-    templateGenerateAssemblerName: '',
-    templateGenerateDistribution: '',
-    templateGeneratePackager: '',
-    templateGenerateDistributionType: '',
-    templateGenerateOverwrite: false,
-    templateGenerateSnapshot: false,
-    templateGenerateOutputDirectory: '',
-    ...overrides,
-  };
-}
 
 describe('JReleaserTask L0 Suite', () => {
   it('parses custom flags and preserves quoted values and paths', () => {

@@ -3,7 +3,15 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { describe, it, TestContext } from 'node:test';
-import { CommandResponse, CommandStatus } from '../commands';
+import {
+  CommandResponse,
+  CommandStatus,
+  JReleaserSignHandler,
+  JReleaserReleaseHandler,
+  JReleaserFullReleaseHandler,
+} from '../commands';
+import { createContext } from './createContext';
+import type { ToolRunner } from 'azure-pipelines-task-lib/toolrunner';
 import { renderSummary } from '../reports/summary';
 import { prepareExecutionReport } from '../reports/executionReport';
 
@@ -28,7 +36,9 @@ function fixture(t: TestContext) {
     dryRun: false,
     publishSummary: true,
     exportOutputProperties: false,
-    setVariable: (name: string) => variables.push(name),
+    setVariable: (name: string) => {
+      variables.push(name);
+    },
   };
   const logger = { debug() {}, command() {}, error() {}, warning: (message: string) => warnings.push(message) };
   function write(relative: string, text: string) {
@@ -42,7 +52,15 @@ function fixture(t: TestContext) {
     status = CommandStatus.Success,
     upload: (file: string) => void = file => files.push(file),
   ) {
-    const finish = prepareExecutionReport(ctx, logger, upload);
+    const handlers = {
+      release: JReleaserReleaseHandler,
+      fullRelease: JReleaserFullReleaseHandler,
+      sign: JReleaserSignHandler,
+    };
+    const Handler = handlers[ctx.command];
+    const command = Handler && new Handler({} as ToolRunner);
+    command?.initialize(createContext(ctx.arguments, ctx));
+    const finish = prepareExecutionReport(ctx, command?.options ?? [], logger, upload);
     generate();
     finish?.(new CommandResponse(status, 'test'));
   }
@@ -96,6 +114,15 @@ describe('Azure Pipelines summary', () => {
     assert.equal(new Set(f.files).size, 2);
     assert.match(f.text(), /Dry run completed.*full-release/);
     assert.deepEqual(f.variables, ['JRELEASER_PROJECTVERSION', 'JRELEASER_PROJECTVERSION']);
+  });
+
+  it('does not label sign as a dry run when the input is ignored', t => {
+    const f = fixture(t);
+    f.ctx.command = 'sign';
+    f.ctx.dryRun = true;
+    f.run(() => f.write('output.properties', 'projectName=demo'));
+    assert.match(f.text(), /Command succeeded/);
+    assert.doesNotMatch(f.text(), /Dry run completed/);
   });
 
   it('skips stale optional files independently', t => {
