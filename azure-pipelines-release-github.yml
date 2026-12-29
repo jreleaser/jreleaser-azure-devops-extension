@@ -68,6 +68,12 @@ stages:
         RELEASE_RUN_ID: ${{ parameters.releaseRunId }}
         SYSTEM_ACCESSTOKEN: $(System.AccessToken)
 
+    - task: UseNode@1
+      inputs:
+        version: '24.x'
+    - script: npm ci && npm run build:scripts
+      displayName: 'build VSIX verification scripts'
+
     - task: DownloadPipelineArtifact@2
       displayName: 'download the VSIX from the verified Release run'
       inputs:
@@ -81,7 +87,7 @@ stages:
 
     - bash: |
         set -euo pipefail
-        python3 scripts/verify-release-vsix.py jreleaser-azure-devops-extension.vsix
+        node scripts/dist/verify-release-vsix.js jreleaser-azure-devops-extension.vsix
         archive="jreleaser-standalone-$CLI_VERSION-linux-x86_64.zip"
         cd "$AGENT_TEMPDIRECTORY"
         curl --fail --silent --show-error --location "https://github.com/jreleaser/jreleaser/releases/download/v$CLI_VERSION/$archive" -o "$archive"
