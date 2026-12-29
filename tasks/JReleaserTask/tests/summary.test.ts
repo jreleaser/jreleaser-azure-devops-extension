@@ -125,6 +125,36 @@ describe('Azure Pipelines summary', () => {
     assert.doesNotMatch(f.text(), /Dry run completed/);
   });
 
+  it('exports linked properties without publishing them', { skip: process.platform === 'win32' }, t => {
+    const f = fixture(t);
+    const target = path.join(f.ctx.baseDirectory, 'shared.properties');
+    const link = f.write('output.properties', '');
+    fs.unlinkSync(link);
+    fs.symlinkSync(target, link);
+    const update = (version: string) => f.run(() => fs.writeFileSync(target, 'projectVersion=' + version));
+    update('1');
+    assert.deepEqual(f.variables, []);
+    f.ctx.exportOutputProperties = true;
+    update('2');
+    assert.deepEqual(f.variables, ['JRELEASER_PROJECTVERSION']);
+    f.ctx.publishSummary = false;
+    update('3');
+    f.run(() => {});
+    assert.deepEqual(f.variables, ['JRELEASER_PROJECTVERSION', 'JRELEASER_PROJECTVERSION']);
+    assert.deepEqual(f.files, []);
+  });
+
+  it('skips a summary if the command creates a properties link', { skip: process.platform === 'win32' }, t => {
+    const f = fixture(t);
+    f.ctx.exportOutputProperties = true;
+    f.run(() => {
+      const target = f.write('shared.properties', 'projectVersion=1');
+      fs.symlinkSync(target, path.join(path.dirname(target), 'output.properties'));
+    });
+    assert.deepEqual(f.variables, ['JRELEASER_PROJECTVERSION']);
+    assert.deepEqual(f.files, []);
+  });
+
   it('skips stale optional files independently', t => {
     const f = fixture(t);
     f.write('release/CHANGELOG.md', 'old');

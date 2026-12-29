@@ -3,7 +3,7 @@ import { CommandResponse, CommandStatus } from '../commands';
 import { ITaskContext } from '../context';
 import { ILogger } from '../logger';
 import { exportVariables } from '../outputProperties';
-import { reportDirectory, watchReport } from './reportReader';
+import { reportDirectory, watchReport, canSummarizeProperties } from './reportReader';
 import { publishSummary } from './summary';
 
 const WITHOUT_REPORT = new Set(['custom', 'env', 'init', 'jsonSchema', 'templateGenerate']);
@@ -47,16 +47,20 @@ export function prepareExecutionReport(
     logger.warning('Could not resolve the JReleaser output.properties directory.');
     return;
   }
-  const properties = watchReport(root, 'output.properties', logger, true);
+  const allowSummary = summary && canSummarizeProperties(root, logger);
+  if (!allowSummary && !exportOutputProperties) return;
+  const properties = watchReport(root, 'output.properties', logger);
   const checksums =
-    summary && command !== 'changelog' ? watchReport(root, 'checksums/checksums_sha256.txt', logger) : undefined;
+    allowSummary && command !== 'changelog' ? watchReport(root, 'checksums/checksums_sha256.txt', logger) : undefined;
   const changelog =
-    summary && ['release', 'fullRelease', 'changelog'].includes(command)
+    allowSummary && ['release', 'fullRelease', 'changelog'].includes(command)
       ? watchReport(root, 'release/CHANGELOG.md', logger)
       : undefined;
 
   return (response: CommandResponse) => {
     if (response.status !== CommandStatus.Success) return;
+    const publish = allowSummary && canSummarizeProperties(root, logger);
+    if (!publish && !exportOutputProperties) return;
     const bytes = properties();
     if (!bytes) return;
     let values: Record<string, string>;
@@ -68,7 +72,7 @@ export function prepareExecutionReport(
       return;
     }
     if (exportOutputProperties) exportVariables(Object.entries(values), ctx, logger);
-    if (!summary) return;
+    if (!publish) return;
 
     try {
       const dryRun = options.some(arg => /^--dry-run(=true)?$/.test(arg));
