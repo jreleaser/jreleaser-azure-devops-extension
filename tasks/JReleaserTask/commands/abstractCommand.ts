@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { CommandResponse, ICommand } from '.';
 import { ITaskContext } from '../context';
 import * as toolrunner from 'azure-pipelines-task-lib/toolrunner';
@@ -83,6 +85,19 @@ export abstract class AbstractCommand implements ICommand {
   public initialize(ctx: ITaskContext): void {
     this.options.push(...this.getArguments(ctx));
     this.setup(ctx);
+  }
+
+  protected setupSettingsFile(ctx: ITaskContext): void {
+    const input = ctx.settingsFile?.trim();
+    if (!input || this.options.some(arg => arg === '--settings-file' || arg.startsWith('--settings-file='))) return;
+
+    // Resolve before template eval changes cwd. JReleaser falls back to user settings for directories.
+    const file = path.resolve(input);
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      throw new Error(`Expected settingsFile to point to an existing file: ${file}`);
+    }
+    this.addOption('--settings-file');
+    this.addOption(file);
   }
 
   protected setupCommandOptions(ctx: ITaskContext, optionMapping: { [key: string]: string }): void {

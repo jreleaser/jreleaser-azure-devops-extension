@@ -267,6 +267,15 @@
       "required": false
     },
     {
+      "name": "settingsFile",
+      "type": "string",
+      "label": "Settings file",
+      "helpMarkDown": "Path to a JReleaser settings file, relative to the task working directory or absolute. Leave empty to use JReleaser defaults. An explicit --settings-file in Arguments takes precedence.",
+      "visibleRule": "command = announce || command = assemble || command = catalog || command = changelog || command = checksum || command = config || command = deploy || command = download || command = env || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
       "name": "strict",
       "type": "boolean",
       "label": "Strict",

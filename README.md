@@ -90,8 +90,9 @@ steps:
 
 ## Pass Additional Arguments
 
-Use task inputs for options such as `configFile` and `logLevel`. Use `arguments` for additional CLI options.
-For example, to load a settings file, quote its path so that spaces are preserved.
+Use `settingsFile` to load a JReleaser settings file with `env` or any command that accepts `configFile`.
+Supply the path to an existing file. Relative paths start at the task working directory,
+even when `baseDirectory` points to a subdirectory. Leave this input empty to use JReleaser's defaults.
 
 ```yaml
 steps:
@@ -99,8 +100,11 @@ steps:
   inputs:
     command: 'config'
     configType: 'assembly'
-    arguments: '--settings-file "$(System.DefaultWorkingDirectory)/jreleaser.properties"'
+    settingsFile: 'ci/build settings.properties'
 ```
+
+Use `arguments` for additional CLI options. An explicit `--settings-file` in `arguments` takes precedence
+over `settingsFile`. If an argument file supplies this option, leave the task input empty.
 
 The Invoker supplies `--config-file` for commands that use a configuration file. Set `configFile` to change its
 path. Passing `--config-file` again in `arguments` causes a duplicate option error.
@@ -251,6 +255,7 @@ Common inputs:
 | `command` | JReleaser command to run. |
 | `githubConnection` | Optional GitHub App service connection for `release` and `fullRelease`. |
 | `configFile` | Path to the JReleaser configuration file. |
+| `settingsFile` | Path to an optional JReleaser settings file. |
 | `baseDirectory` | [Base directory](#configuration-and-base-directory) for project files and output. |
 | `dryRun` | Pass `--dry-run` to a supported command to preview its actions. |
 | `publishSummary` | Add a [pipeline summary](#publish-a-pipeline-summary) after success. Defaults to `false`. |
@@ -468,5 +473,5 @@ JReleaser replaces matching assets and adds missing ones, preserving the release
 
 Possible future improvements:
 
-- Additional common CLI inputs such as `settingsFile`, `outputDirectory`, `reproducible`, and `yolo`.
+- Additional CLI switches such as `reproducible` and `yolo`.
 - A single task that installs and runs JReleaser in one step.

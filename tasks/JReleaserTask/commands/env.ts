@@ -10,6 +10,7 @@ export class JReleaserEnv extends AbstractCommand {
 
   protected setup(ctx: ITaskContext): void {
     this.setCommand('env');
+    this.setupSettingsFile(ctx);
   }
 
   exec(): Promise<CommandResponse> {

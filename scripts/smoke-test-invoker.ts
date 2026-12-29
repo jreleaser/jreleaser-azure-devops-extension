@@ -159,6 +159,17 @@ export function verifyInvoker(runtime: string, invoke: Invoke, env: NodeJS.Proce
     checkReport(path.join(runtime, directory), invoke(name, inputs), version);
   }
 
+  // The settings file is relative to the task root, not the nested project.
+  const settings = 'build settings.properties';
+  fs.writeFileSync(path.join(runtime, settings), 'JRELEASER_PROJECT_VERSION=1.2.0\n');
+  fs.writeFileSync(configFile, 'project:\n  name: smoke\n');
+  const configured = invoke('config-settings', {
+    ...config,
+    INPUT_SETTINGSFILE: settings,
+    INPUT_BASEDIRECTORY: project,
+  });
+  checkReport(path.join(project, 'out'), configured, '1.2.0');
+
   // Leave the first report in place so reading the default path would return the wrong version.
   checkConfig('config-default', '1.2.3', 'out', config);
   const custom = { ...config, INPUT_ARGUMENTS: '--output-directory "build files"' };

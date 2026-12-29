@@ -11,6 +11,7 @@ export interface ITaskContext {
 
   // AbstractModelCommand
   configFile: String;
+  settingsFile?: string;
   strict: boolean;
   gitRootSearch: boolean;
   properties: string;

@@ -34,6 +34,10 @@ export default class TaskContext implements ITaskContext {
     return this.getPathInput('configFile');
   }
 
+  get settingsFile() {
+    return this.getInput('settingsFile');
+  }
+
   // Advanced Arguments
   get baseDirectory() {
     return this.getInput('baseDirectory');
