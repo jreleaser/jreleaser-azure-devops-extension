@@ -3,9 +3,11 @@
   "version": "0.0.0",
   "description": "JReleaser task for Azure DevOps",
   "scripts": {
-    "release:set-version": "node scripts/set-release-version.cjs",
+    "build:scripts": "node -e \"require('node:fs').rmSync('scripts/dist', { recursive: true, force: true })\" && tsc --project scripts/tsconfig.json",
+    "release:set-version": "npm run build:scripts && node scripts/dist/set-release-version.js",
     "package:test": "npx --yes tfx-cli@0.14.0 extension create --manifest-globs jreleaser-azure-devops-extension.json",
-    "test:smoke": "npm --prefix tasks/JReleaserInstaller run build && npm --prefix tasks/JReleaserTask run build && cd scripts/tests && node --test",
+    "test:smoke": "npm --prefix tasks/JReleaserInstaller run build && npm --prefix tasks/JReleaserTask run build && npm run test:scripts",
+    "test:scripts": "npm run build:scripts && cd scripts/tests && node --test package-path.test.cjs smoke-test-package.test.cjs && cd ../dist/tests && node --test",
     "format": "prettier --write .",
     "format-check": "prettier --check ."
   },
@@ -21,6 +23,8 @@
   },
   "homepage": "https://github.com/JReleaser/jreleaser-azure-devops-extension#readme",
   "devDependencies": {
-    "prettier": "2.8.4"
+    "@types/node": "20.19.43",
+    "prettier": "2.8.4",
+    "typescript": "5.9.3"
   }
 }

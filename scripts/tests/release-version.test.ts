@@ -1,24 +1,24 @@
-const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { test } = require('node:test');
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
 
-const script = path.resolve(__dirname, '../set-release-version.cjs');
+const script = path.resolve(__dirname, '../set-release-version.js');
 const extension = 'jreleaser-azure-devops-extension.json';
 const tasks = ['tasks/JReleaserInstaller/task.json', 'tasks/JReleaserTask/task.json'];
 
-function stage(t) {
+function stage(t: TestContext) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'jreleaser-version-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   for (const file of [extension, ...tasks]) {
     fs.mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
-    fs.copyFileSync(path.resolve(__dirname, '../..', file), path.join(cwd, file));
+    fs.copyFileSync(path.resolve(__dirname, '../../..', file), path.join(cwd, file));
   }
   return {
-    run: tag => spawnSync(process.execPath, [script, tag], { cwd, encoding: 'utf8' }),
-    read: file => fs.readFileSync(path.join(cwd, file), 'utf8'),
+    run: (tag: string) => spawnSync(process.execPath, [script, tag], { cwd, encoding: 'utf8' }),
+    read: (file: string) => fs.readFileSync(path.join(cwd, file), 'utf8'),
   };
 }
 

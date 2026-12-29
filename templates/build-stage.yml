@@ -108,9 +108,10 @@ stages:
       inputs:
         artifact: JReleaserTask
         path: $(Build.SourcesDirectory)/tasks/JReleaserTask
-    - script: node --test
-      displayName: 'run package smoke regression tests'
-      workingDirectory: $(Build.SourcesDirectory)/scripts/tests
+    - script: npm ci
+      displayName: 'install script dependencies'
+    - script: npm run test:scripts
+      displayName: 'build scripts and run regression tests'
     - task: CopyFiles@2
       displayName: 'stage extension files'
       inputs:
@@ -149,11 +150,11 @@ stages:
             echo "Release builds require a version tag."
             exit 1
           fi
-          node "$BUILD_SOURCESDIRECTORY/scripts/set-release-version.cjs" "${BUILD_SOURCEBRANCH#refs/tags/}"
+          node "$BUILD_SOURCESDIRECTORY/scripts/dist/set-release-version.js" "${BUILD_SOURCEBRANCH#refs/tags/}"
         displayName: 'set release version from tag'
         workingDirectory: $(Build.ArtifactStagingDirectory)/JReleaserExtension
     - ${{ else }}:
-      - script: node "$(Build.SourcesDirectory)/scripts/set-release-version.cjs" "0.0.$(Build.BuildId)"
+      - script: node "$(Build.SourcesDirectory)/scripts/dist/set-release-version.js" "0.0.$(Build.BuildId)"
         displayName: 'set CI package version'
         workingDirectory: $(Build.ArtifactStagingDirectory)/JReleaserExtension
     - task: TfxInstaller@5
