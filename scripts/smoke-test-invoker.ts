@@ -118,6 +118,25 @@ release:
     assert.equal(fs.readFileSync(checksums, 'utf8').trim(), `${digest}  sample.zip`, name);
   }
 
+  const reports = '@build reports';
+  const customOutput = invoke(
+    'git-checksum-output',
+    {
+      ...inputs,
+      INPUT_COMMAND: 'checksum',
+      INPUT_GITROOTSEARCH: 'true',
+      INPUT_BASEDIRECTORY: app,
+      INPUT_OUTPUTDIRECTORY: reports,
+      INPUT_PUBLISHSUMMARY: 'true',
+    },
+    false,
+    repo,
+  );
+  checkReport(path.join(app, reports), customOutput, '3.0.1', head);
+  const summary = /^##vso\[task\.uploadsummary[^\]]*\]([^\r\n]+)/m.exec(customOutput);
+  assert.ok(summary);
+  assert.ok(fs.readFileSync(summary[1], 'utf8').includes('sample.zip'));
+
   // A hook inherits the selected task directory even when the agent supplied a different value.
   fs.appendFileSync(configFile, 'hooks:\n  command:\n    before:\n      - cmd: node check-basedir.js\n');
   fs.writeFileSync(

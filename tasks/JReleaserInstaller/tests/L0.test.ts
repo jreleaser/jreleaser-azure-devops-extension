@@ -6,15 +6,23 @@ import * as path from 'node:path';
 import { describe, it } from 'node:test';
 
 describe('JReleaserInstaller L0 Suite', () => {
-  it('verifies installation before publishing the bin directory', t => {
-    const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'jreleaser-install-'));
-    t.after(() => fs.rmSync(tempDirectory, { recursive: true, force: true }));
-    const stdout = execFileSync(process.execPath, [path.join(__dirname, 'fixtures/L0InstallJReleaserSuccess.js')], {
-      env: { ...process.env, AGENT_TOOLSDIRECTORY: tempDirectory, AGENT_TEMPDIRECTORY: tempDirectory },
-      encoding: 'utf8',
-      timeout: 10000,
+  for (const [scenario, description] of [
+    ['miss', 'verifies the download before caching and publishing the bin directory'],
+    ['incomplete', 'downloads and verifies an archive missing from the cache directory'],
+    ['hit', 'installs a cached pinned version without a release lookup'],
+    ['latest', 'resolves latest before reusing its cached archive'],
+  ]) {
+    it(description, t => {
+      const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'jreleaser-install-'));
+      t.after(() => fs.rmSync(tempDirectory, { recursive: true, force: true }));
+      const fixture = path.join(__dirname, 'fixtures/L0InstallJReleaserSuccess.js');
+      const stdout = execFileSync(process.execPath, [fixture, scenario], {
+        env: { ...process.env, AGENT_TOOLSDIRECTORY: tempDirectory, AGENT_TEMPDIRECTORY: tempDirectory },
+        encoding: 'utf8',
+        timeout: 10000,
+      });
+      assert.match(stdout, /^JRELEASER_INSTALL_VERIFIED$/m);
+      assert.doesNotMatch(stdout, /##vso\[task\.complete result=Failed[;\]]/);
     });
-    assert.match(stdout, /^JRELEASER_INSTALL_VERIFIED$/m);
-    assert.doesNotMatch(stdout, /##vso\[task\.complete result=Failed[;\]]/);
-  });
+  }
 });

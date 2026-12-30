@@ -2,6 +2,7 @@ export interface ITaskContext {
   command: string;
   githubConnection?: string;
   baseDirectory: string;
+  outputDirectory?: string;
   logLevel: string;
   arguments: string;
   dryRun: boolean;

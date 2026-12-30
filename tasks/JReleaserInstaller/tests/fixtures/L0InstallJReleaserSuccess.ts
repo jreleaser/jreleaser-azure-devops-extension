@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import type { TaskLibAnswers } from 'azure-pipelines-task-lib/mock-answer';
@@ -8,42 +9,49 @@ const taskRunner = new TaskMockRunner(path.join(__dirname, '../../installer.js')
 const tempDirectory = process.env.AGENT_TEMPDIRECTORY;
 assert.ok(tempDirectory);
 const callOrder: string[] = [];
-const findLocalToolCalls: unknown[][] = [];
+const scenario = process.argv[2];
+const hit = scenario === 'hit' || scenario === 'latest';
+const cache = path.join(tempDirectory, 'cache');
 const releaseName = 'jreleaser-standalone-1.7.0-linux-x86_64';
 const archivePath = path.join(tempDirectory, releaseName + '.zip');
 const extractedDirectory = path.join(tempDirectory, 'extracted');
 const installedBin = path.join(extractedDirectory, releaseName, 'bin');
 const installedExecutable = path.join(installedBin, 'jreleaser');
 
-taskRunner.setInput('version', '1.7.0');
+if (hit) {
+  fs.mkdirSync(cache);
+  fs.writeFileSync(path.join(cache, releaseName), 'cached archive');
+}
+taskRunner.setInput('version', scenario === 'latest' ? 'latest' : '1.7.0');
 taskRunner.registerMock('./utils', {
-  getJReleaserRelease: async () => ({
-    version: '1.7.0',
-    platform: 'linux-x86_64',
-    name: releaseName,
-    releaseUrl: 'https://example.test/archive',
-    checksumUrl: 'https://example.test/checksum',
-  }),
+  getLatestVersion: async () => {
+    callOrder.push('latest');
+    return '1.7.0';
+  },
+  resolveArchive: version => ({ version, platform: 'linux-x86_64', name: releaseName }),
+  getJReleaserRelease: async archive => {
+    callOrder.push('lookup');
+    return { ...archive, releaseUrl: 'https://example.test/archive', checksumUrl: 'https://example.test/checksum' };
+  },
   downloadJReleaserRelease: async () => {
-    assert.deepEqual(findLocalToolCalls, [['jreleaser', '1.7.0', 'linux-x86_64']]);
     callOrder.push('download');
     return archivePath;
   },
   verifyJReleaserReleaseChecksum: async () => {
     callOrder.push('verify');
   },
-  unzipJReleaserRelease: async () => {
+  unzipJReleaserRelease: async file => {
+    assert.equal(file, path.join(cache, releaseName));
     callOrder.push('unzip');
-    assert.deepEqual(callOrder, ['download', 'verify', 'cache', 'unzip']);
     return extractedDirectory;
   },
 });
 
 taskRunner.registerMock('azure-pipelines-tool-lib/tool', {
   findLocalTool: (toolName, version, cacheArch) => {
-    findLocalToolCalls.push([toolName, version, cacheArch]);
+    callOrder.push('find');
     assert.deepEqual([toolName, version, cacheArch], ['jreleaser', '1.7.0', 'linux-x86_64']);
-    return '';
+    return scenario === 'miss' ? '' : cache;
   },
   cacheFile: async (downloadFile, targetName, toolName, version, cacheArch) => {
     assert.equal(downloadFile, archivePath);
@@ -52,11 +60,18 @@ taskRunner.registerMock('azure-pipelines-tool-lib/tool', {
     assert.equal(version, '1.7.0');
     assert.equal(cacheArch, 'linux-x86_64');
     callOrder.push('cache');
-    return path.join(tempDirectory, 'cache');
+    return cache;
   },
   prependPath: binDirectory => {
     assert.equal(binDirectory, installedBin);
-    assert.deepEqual(callOrder, ['download', 'verify', 'cache', 'unzip', 'execute-start', 'execute-complete']);
+    assert.deepEqual(callOrder, [
+      ...(scenario === 'latest' ? ['latest'] : []),
+      'find',
+      ...(hit ? [] : ['lookup', 'download', 'verify', 'cache']),
+      'unzip',
+      'execute-start',
+      'execute-complete',
+    ]);
     console.log('JRELEASER_INSTALL_VERIFIED');
   },
 });

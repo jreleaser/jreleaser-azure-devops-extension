@@ -13,7 +13,7 @@ changelogs, sign artifacts, and publish packages.
 ## Prerequisites
 
 Install the [JReleaser extension](https://marketplace.visualstudio.com/items?itemName=JReleaser.jreleaser-azure-devops-extension)
-in your Azure DevOps organization. The Installer needs access to GitHub to look up releases and download archives.
+in your Azure DevOps organization. The Installer needs GitHub access to resolve `latest` or download an uncached version.
 If `jreleaser` is already on the agent's `PATH`, you can skip the Installer.
 
 ## Quick Start
@@ -210,17 +210,21 @@ values to Azure Pipelines through `task.setvariable` as non-secret output variab
 
 ### Output file location
 
-The Invoker reads `jreleaser/output.properties` under the selected output directory. Relative output directories
-start at the [JReleaser base directory](#configuration-and-base-directory). The Invoker uses the first available
-setting in this order.
+Set `outputDirectory` on commands that accept `configFile` to choose where JReleaser writes its reports.
+For example, `baseDirectory: 'app'` and `outputDirectory: 'build files'` produce
+`app/build files/jreleaser/output.properties`. Both output variables and pipeline summaries use this location.
+For `templateGenerate`, keep using `templateGenerateOutputDirectory` for the trace log.
+
+Relative output directories start at the [JReleaser base directory](#configuration-and-base-directory).
+The Invoker uses the first available setting in this order.
 
 1. `-Djreleaser.output.directory` in `arguments`
 2. The `JRELEASER_OUTPUT_DIRECTORY` environment variable
 3. `--output-directory` or `-od` in `arguments`
-4. The default directory `out`
+4. The `outputDirectory` input
+5. The default directory `out`
 
-For example, with `baseDirectory: 'app'` and `arguments: '-Djreleaser.output.directory=build'`, the Invoker
-reads `app/build/jreleaser/output.properties`.
+If an argument file supplies `--output-directory`, leave `outputDirectory` empty to avoid a duplicate option.
 
 If you set the base directory only through JVM options, an argument file, or combined short options, the Invoker
 cannot infer the report location from those settings. To export variables, set `JRELEASER_OUTPUT_DIRECTORY` to
@@ -238,6 +242,10 @@ The Installer defaults to `version: 'latest'`. Pin a version such as `'1.27.0'` 
 
 The Installer selects a standalone archive for the agent's platform. JReleaser 1.27.0 provides x64 and ARM64
 archives for Linux (glibc and musl), macOS, and Windows. Available archives depend on the selected release.
+
+For a pinned version, the Installer checks the agent's tool cache for the matching platform archive before
+contacting GitHub. A cache hit needs no GitHub access. With `latest`, the Installer first asks GitHub which
+version to use, then checks the cache for that version.
 
 On a cache miss, the Installer verifies the archive's SHA-256 checksum and stores it in the Azure Pipelines tool
 cache. It extracts the archive and runs the installed executable with `--version` before adding it to `PATH`
@@ -257,6 +265,7 @@ Common inputs:
 | `configFile` | Path to the JReleaser configuration file. |
 | `settingsFile` | Path to an optional JReleaser settings file. |
 | `baseDirectory` | [Base directory](#configuration-and-base-directory) for project files and output. |
+| `outputDirectory` | [Output directory](#output-file-location) for reports, relative to the base directory or absolute. |
 | `dryRun` | Pass `--dry-run` to a supported command to preview its actions. |
 | `publishSummary` | Add a [pipeline summary](#publish-a-pipeline-summary) after success. Defaults to `false`. |
 | `exportOutputProperties` | Export [output properties](#use-output-properties) as Azure Pipelines output variables. |

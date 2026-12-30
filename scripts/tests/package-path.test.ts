@@ -52,7 +52,13 @@ function runPackageSmoke(
     path.join(dist, 'utils.js'),
     `
     const fs = require('node:fs'), path = require('node:path');
-    exports.getJReleaserRelease = async version => ({ version, platform: 'fixture', name: 'fixture-release' });
+    exports.resolveArchive = version => ({ version, platform: 'fixture', name: 'fixture-release' });
+    exports.getJReleaserRelease = async archive => {
+      if (fs.existsSync(path.join(process.env.AGENT_TEMPDIRECTORY, 'extracted'))) {
+        throw new Error('Unexpected GitHub lookup after installation');
+      }
+      return archive;
+    };
     exports.downloadJReleaserRelease = async () => {
       const file = path.join(process.env.AGENT_TEMPDIRECTORY, 'archive');
       fs.writeFileSync(file, 'archive fixture'); return file;

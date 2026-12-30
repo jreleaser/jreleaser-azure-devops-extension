@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { parseArgumentLine } from './commands/abstractCommand';
 import { ITaskContext } from './context';
 
-type BaseDirectoryContext = Pick<ITaskContext, 'command' | 'arguments' | 'baseDirectory'>;
+export type DirectoryContext = Pick<ITaskContext, 'command' | 'arguments' | 'baseDirectory' | 'outputDirectory'>;
 
 const CONFIG_FILE_COMMANDS = new Set([
   'announce',
@@ -24,13 +24,13 @@ const CONFIG_FILE_COMMANDS = new Set([
   'upload',
 ]);
 
-export function getSeparateDirectoryValue(args: string[], optionIndex: number) {
+function getSeparateDirectoryValue(args: string[], optionIndex: number) {
   // Picocli unescapes @@ only at the start of a separate argument.
   const value = args[optionIndex + 1];
   return value?.startsWith('@@') ? value.slice(1) : value;
 }
 
-export function getDirectoryProperty(args: string[], key: 'jreleaser.basedir' | 'jreleaser.output.directory') {
+function getDirectoryProperty(args: string[], key: 'jreleaser.basedir' | 'jreleaser.output.directory') {
   // JReleaser applies -D assignments in order. A final blank value restores the environment default.
   let match: { index: number; value: string } | undefined;
   for (let i = 0; i < args.length; i++) {
@@ -43,7 +43,7 @@ export function getDirectoryProperty(args: string[], key: 'jreleaser.basedir' | 
   return match?.value.trim() ? match : undefined;
 }
 
-export function resolveBaseDirectory(ctx: BaseDirectoryContext) {
+function resolveBaseDirectory(ctx: DirectoryContext) {
   const args = parseArgumentLine(ctx.arguments || '');
   const command = ctx.command;
   const usesConfig = CONFIG_FILE_COMMANDS.has(command);
@@ -93,4 +93,32 @@ export function resolveBaseDirectory(ctx: BaseDirectoryContext) {
     args[index] = args[index].slice(0, -value.length) + baseDirectory;
   }
   return { args, baseDirectory, useBaseDirectoryEnv: useModelDefaults || !!input };
+}
+
+function outputArgument(args: string[]) {
+  for (const [index, arg] of args.entries()) {
+    if (arg === '--output-directory' || arg === '-od') {
+      return getSeparateDirectoryValue(args, index);
+    }
+    if (arg.startsWith('--output-directory=') || arg.startsWith('-od=')) {
+      return arg.slice(arg.indexOf('=') + 1);
+    }
+  }
+}
+
+export function resolveDirectories(ctx: DirectoryContext) {
+  const base = resolveBaseDirectory(ctx);
+  const { args } = base;
+  const argument = outputArgument(args);
+  const input = CONFIG_FILE_COMMANDS.has(ctx.command) ? ctx.outputDirectory?.trim() : undefined;
+  if (input && argument === undefined) {
+    // An attached value keeps a leading @ literal and lets the CLI resolve relative paths against basedir.
+    args.push(`--output-directory=${input}`);
+  }
+
+  // JReleaser resolves system properties and environment variables before the CLI option.
+  const override =
+    getDirectoryProperty(args, 'jreleaser.output.directory')?.value ?? process.env.JRELEASER_OUTPUT_DIRECTORY;
+  const outputDirectory = override?.trim() ? override : argument ?? (input || 'out');
+  return { ...base, outputDirectory };
 }

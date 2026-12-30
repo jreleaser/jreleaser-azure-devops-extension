@@ -13,6 +13,7 @@ import {
   downloadJReleaserRelease,
   getJReleaserRelease,
   isMuslLinux,
+  resolveArchive,
   resolvePlatform,
   verifyJReleaserReleaseChecksum,
 } from '../utils';
@@ -59,6 +60,13 @@ describe('JReleaserInstaller L0 utilities', () => {
     }
   });
 
+  it('uses the same archive for pinned versions with or without a v prefix', () => {
+    const archive = resolveArchive('v1.27.0', true, 'osx-aarch64');
+    assert.deepEqual(archive, resolveArchive('1.27.0', true, 'osx-aarch64'));
+    assert.equal(archive.name, 'jreleaser-standalone-1.27.0-osx-aarch64');
+    assert.throws(() => resolveArchive('1.x', true, 'osx-aarch64'), /Invalid version 1\.x/);
+  });
+
   it('selects the exact platform archive and checksum from mixed assets', async () => {
     const assets = [
       'jreleaser-standalone-1.23.0-linux-x86_64.zip.asc',
@@ -69,7 +77,7 @@ describe('JReleaserInstaller L0 utilities', () => {
       'checksums_sha256.txt',
     ].map(name => ({ name, browser_download_url: `https://example.test/${name}` }));
     for (const platform of ['linux-x86_64', 'linux_musl-x86_64'] as const) {
-      const release = await getJReleaserRelease('1.23.0', true, platform, assets);
+      const release = await getJReleaserRelease(resolveArchive('1.23.0', true, platform), assets);
       const name = `jreleaser-standalone-1.23.0-${platform}`;
       assert.equal(release.name, name);
       assert.equal(release.releaseUrl, `https://example.test/${name}.zip`);
@@ -111,7 +119,7 @@ describe('JReleaserInstaller L0 utilities', () => {
   it('fails when the release archive asset is missing', async () => {
     await assert.rejects(
       () =>
-        getJReleaserRelease('1.23.0', true, 'linux-x86_64', [
+        getJReleaserRelease(resolveArchive('1.23.0', true, 'linux-x86_64'), [
           {
             name: 'jreleaser-standalone-1.23.0-linux-x86_64.zip.asc',
             browser_download_url: 'https://example.test/signature',
@@ -128,7 +136,7 @@ describe('JReleaserInstaller L0 utilities', () => {
   it('fails when the checksum asset is missing', async () => {
     await assert.rejects(
       () =>
-        getJReleaserRelease('1.23.0', true, 'linux-x86_64', [
+        getJReleaserRelease(resolveArchive('1.23.0', true, 'linux-x86_64'), [
           {
             name: 'jreleaser-standalone-1.23.0-linux-x86_64.zip',
             browser_download_url: 'https://example.test/archive',

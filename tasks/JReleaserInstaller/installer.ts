@@ -1,5 +1,6 @@
 import * as toolLib from 'azure-pipelines-tool-lib/tool';
 import * as tl from 'azure-pipelines-task-lib/task';
+import * as fs from 'node:fs';
 import * as path from 'path';
 
 import {
@@ -8,45 +9,34 @@ import {
   downloadJReleaserRelease,
   verifyJReleaserReleaseChecksum,
   unzipJReleaserRelease,
-  JReleaserRelease,
+  resolveArchive,
 } from './utils';
 
 const TOOL_NAME = 'jreleaser';
 
 async function run() {
-  let version = tl.getInput('version', true).trim();
-  if (version === 'latest') {
-    version = await getLatestVersion();
-  }
-
-  const jreleaserRelease: JReleaserRelease = await getJReleaserRelease(version, true);
-  console.log(`Downloading JReleaser ${jreleaserRelease.name}`);
-  console.log(`Release URL: ${jreleaserRelease.releaseUrl}`);
-  console.log(`Checksum URL: ${jreleaserRelease.checksumUrl}`);
-
-  const cacheArch = jreleaserRelease.platform;
-  let toolPath: string = toolLib.findLocalTool(TOOL_NAME, version, cacheArch);
-  let toolFilePath: string | undefined;
-  if (toolPath && tl.exist(path.join(toolPath, jreleaserRelease.name))) {
+  const input = tl.getInput('version', true).trim();
+  const archive = resolveArchive(input === 'latest' ? await getLatestVersion() : input, true);
+  const { version, platform, name } = archive;
+  const cache = toolLib.findLocalTool(TOOL_NAME, version, platform);
+  let toolFilePath = cache && path.join(cache, name);
+  const cached = toolFilePath && fs.statSync(toolFilePath, { throwIfNoEntry: false });
+  if (cached && cached.isFile() && cached.size > 0) {
     console.log(`JReleaser ${version} was found in the local cache`);
-    toolFilePath = path.join(toolPath, jreleaserRelease.name);
-  } else if (toolPath) {
-    console.log(`Ignoring incomplete JReleaser ${version} cache for ${cacheArch}`);
-  }
-
-  if (!toolFilePath) {
-    console.log(`JReleaser ${version} was not found in the local cache, downloading...`);
-    let downloadFile: string = await downloadJReleaserRelease(jreleaserRelease);
+  } else {
+    if (cache) console.log(`Ignoring incomplete JReleaser ${version} cache for ${platform}`);
+    const release = await getJReleaserRelease(archive);
+    console.log(`Downloading JReleaser ${name}`);
+    console.log(`Release URL: ${release.releaseUrl}`);
+    console.log(`Checksum URL: ${release.checksumUrl}`);
+    const downloadFile = await downloadJReleaserRelease(release);
     console.log(`JReleaser ${version} was downloaded to ${downloadFile}`);
-    await verifyJReleaserReleaseChecksum(jreleaserRelease, downloadFile);
-    toolFilePath = path.join(
-      await toolLib.cacheFile(downloadFile, jreleaserRelease.name, TOOL_NAME, version, cacheArch),
-      jreleaserRelease.name,
-    );
+    await verifyJReleaserReleaseChecksum(release, downloadFile);
+    toolFilePath = path.join(await toolLib.cacheFile(downloadFile, name, TOOL_NAME, version, platform), name);
   }
 
   const unzipPath: string = await unzipJReleaserRelease(toolFilePath);
-  const binDirectory = path.join(unzipPath, jreleaserRelease.name, 'bin');
+  const binDirectory = path.join(unzipPath, name, 'bin');
   await verifyJReleaser(binDirectory);
   toolLib.prependPath(binDirectory);
 }
