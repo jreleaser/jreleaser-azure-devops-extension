@@ -121,6 +121,20 @@ try {
   assert.match(cached, /was found in the local cache/);
   assert.ok(cached.includes(`jreleaser ${version}`));
   const inputs = installedEnvironment('cache', cached);
+  if (integration) {
+    // Damage only the archive in this test's isolated agent tool cache.
+    const dir = path.join(runtime, 'tools', 'jreleaser', version);
+    const platforms = fs.readdirSync(dir, { withFileTypes: true }).filter(item => item.isDirectory());
+    assert.equal(platforms.length, 1);
+    const platform = platforms[0].name;
+    const archive = path.join(dir, platform, `jreleaser-standalone-${version}-${platform}`);
+    assert.ok(fs.statSync(archive).size > 0);
+    fs.writeFileSync(archive, 'invalid zip');
+    const recovered = run('recover', [entry], { INPUT_VERSION: 'v' + version });
+    assert.match(recovered, /Downloading a fresh copy/);
+    assert.match(recovered, /Verified JReleaser release checksum/);
+    installedEnvironment('recover', recovered);
+  }
   const runner = path.join(invoker, 'dist/jreleaserTask.js');
   function invoke(name: string, taskInputs: NodeJS.ProcessEnv, failure = false, cwd = runtime) {
     const text = run(name, [runner], { ...inputs, ...taskInputs }, failure, cwd);

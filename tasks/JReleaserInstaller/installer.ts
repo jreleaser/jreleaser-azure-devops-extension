@@ -23,20 +23,29 @@ async function run() {
   const cached = toolFilePath && fs.statSync(toolFilePath, { throwIfNoEntry: false });
   if (cached && cached.isFile() && cached.size > 0) {
     console.log(`JReleaser ${version} was found in the local cache`);
+    try {
+      await install(toolFilePath);
+      return;
+    } catch {
+      console.log('Cached JReleaser archive failed extraction or verification. Downloading a fresh copy.');
+    }
   } else {
     if (cache) console.log(`Ignoring incomplete JReleaser ${version} cache for ${platform}`);
-    const release = await getJReleaserRelease(archive);
-    console.log(`Downloading JReleaser ${name}`);
-    console.log(`Release URL: ${release.releaseUrl}`);
-    console.log(`Checksum URL: ${release.checksumUrl}`);
-    const downloadFile = await downloadJReleaserRelease(release);
-    console.log(`JReleaser ${version} was downloaded to ${downloadFile}`);
-    await verifyJReleaserReleaseChecksum(release, downloadFile);
-    toolFilePath = path.join(await toolLib.cacheFile(downloadFile, name, TOOL_NAME, version, platform), name);
   }
+  const release = await getJReleaserRelease(archive);
+  console.log(`Downloading JReleaser ${name}`);
+  console.log(`Release URL: ${release.releaseUrl}`);
+  console.log(`Checksum URL: ${release.checksumUrl}`);
+  const downloadFile = await downloadJReleaserRelease(release);
+  console.log(`JReleaser ${version} was downloaded to ${downloadFile}`);
+  await verifyJReleaserReleaseChecksum(release, downloadFile);
+  toolFilePath = path.join(await toolLib.cacheFile(downloadFile, name, TOOL_NAME, version, platform), name);
+  await install(toolFilePath);
+}
 
+async function install(toolFilePath: string) {
   const unzipPath: string = await unzipJReleaserRelease(toolFilePath);
-  const binDirectory = path.join(unzipPath, name, 'bin');
+  const binDirectory = path.join(unzipPath, path.basename(toolFilePath), 'bin');
   await verifyJReleaser(binDirectory);
   toolLib.prependPath(binDirectory);
 }

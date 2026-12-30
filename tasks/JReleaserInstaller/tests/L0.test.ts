@@ -9,6 +9,8 @@ describe('JReleaserInstaller L0 Suite', () => {
   for (const [scenario, description] of [
     ['miss', 'verifies the download before caching and publishing the bin directory'],
     ['incomplete', 'downloads and verifies an archive missing from the cache directory'],
+    ['corrupt', 'replaces a corrupt cached archive after checking the download checksum'],
+    ['broken', 'recovers from a cached executable that fails verification'],
     ['hit', 'installs a cached pinned version without a release lookup'],
     ['latest', 'resolves latest before reusing its cached archive'],
   ]) {

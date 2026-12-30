@@ -244,7 +244,7 @@ The Installer selects a standalone archive for the agent's platform. JReleaser 1
 archives for Linux (glibc and musl), macOS, and Windows. Available archives depend on the selected release.
 
 For a pinned version, the Installer checks the agent's tool cache for the matching platform archive before
-contacting GitHub. A cache hit needs no GitHub access. With `latest`, the Installer first asks GitHub which
+contacting GitHub. A valid cache hit needs no GitHub access. If extraction or executable verification fails for a cached archive, the Installer downloads and verifies a fresh copy once. With `latest`, the Installer first asks GitHub which
 version to use, then checks the cache for that version.
 
 On a cache miss, the Installer verifies the archive's SHA-256 checksum and stores it in the Azure Pipelines tool

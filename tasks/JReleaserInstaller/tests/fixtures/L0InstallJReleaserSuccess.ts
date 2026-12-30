@@ -18,7 +18,9 @@ const extractedDirectory = path.join(tempDirectory, 'extracted');
 const installedBin = path.join(extractedDirectory, releaseName, 'bin');
 const installedExecutable = path.join(installedBin, 'jreleaser');
 
-if (hit) {
+const corrupt = scenario === 'corrupt';
+const broken = scenario === 'broken';
+if (hit || corrupt || broken) {
   fs.mkdirSync(cache);
   fs.writeFileSync(path.join(cache, releaseName), 'cached archive');
 }
@@ -43,6 +45,7 @@ taskRunner.registerMock('./utils', {
   unzipJReleaserRelease: async file => {
     assert.equal(file, path.join(cache, releaseName));
     callOrder.push('unzip');
+    if (corrupt && !callOrder.includes('download')) throw new Error('Invalid ZIP');
     return extractedDirectory;
   },
 });
@@ -67,6 +70,7 @@ taskRunner.registerMock('azure-pipelines-tool-lib/tool', {
     assert.deepEqual(callOrder, [
       ...(scenario === 'latest' ? ['latest'] : []),
       'find',
+      ...(corrupt ? ['unzip'] : broken ? ['unzip', 'execute-start'] : []),
       ...(hit ? [] : ['lookup', 'download', 'verify', 'cache']),
       'unzip',
       'execute-start',
@@ -82,6 +86,7 @@ taskRunner.registerMockExport('tool', executable => {
     arg: value => assert.equal(value, '--version'),
     exec: async () => {
       callOrder.push('execute-start');
+      if (broken && !callOrder.includes('download')) throw new Error('Invalid executable');
       await setImmediate();
       callOrder.push('execute-complete');
       return 0;
