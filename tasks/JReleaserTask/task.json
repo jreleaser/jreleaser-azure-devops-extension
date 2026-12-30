@@ -276,6 +276,26 @@
       "required": false
     },
     {
+      "name": "reproducible",
+      "type": "boolean",
+      "label": "Reproducible",
+      "defaultValue": "false",
+      "helpMarkDown": "Enable reproducible artifacts.",
+      "visibleRule": "command = announce || command = assemble || command = catalog || command = changelog || command = checksum || command = config || command = deploy || command = download || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "yolo",
+      "type": "boolean",
+      "label": "Yolo",
+      "defaultValue": "false",
+      "helpMarkDown": "Skip operations that are not configured.",
+      "visibleRule": "command = announce || command = assemble || command = catalog || command = changelog || command = checksum || command = config || command = deploy || command = download || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
       "name": "strict",
       "type": "boolean",
       "label": "Strict",

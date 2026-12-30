@@ -13,6 +13,8 @@ export interface ITaskContext {
   // AbstractModelCommand
   configFile: String;
   settingsFile?: string;
+  reproducible?: boolean;
+  yolo?: boolean;
   strict: boolean;
   gitRootSearch: boolean;
   properties: string;

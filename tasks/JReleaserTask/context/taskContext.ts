@@ -55,6 +55,14 @@ export default class TaskContext implements ITaskContext {
     return this.getBoolInput('gitRootSearch');
   }
 
+  get reproducible() {
+    return this.getBoolInput('reproducible');
+  }
+
+  get yolo() {
+    return this.getBoolInput('yolo');
+  }
+
   get strict() {
     return this.getBoolInput('strict');
   }

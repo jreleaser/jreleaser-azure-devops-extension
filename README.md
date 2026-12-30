@@ -266,11 +266,15 @@ Common inputs:
 | `settingsFile` | Path to an optional JReleaser settings file. |
 | `baseDirectory` | [Base directory](#configuration-and-base-directory) for project files and output. |
 | `outputDirectory` | [Output directory](#output-file-location) for reports, relative to the base directory or absolute. |
+| `reproducible` | Enable reproducible artifacts on commands that accept `configFile`. Defaults to `false`. |
+| `yolo` | Skip unconfigured operations on the same commands. Defaults to `false`. |
 | `dryRun` | Pass `--dry-run` to a supported command to preview its actions. |
 | `publishSummary` | Add a [pipeline summary](#publish-a-pipeline-summary) after success. Defaults to `false`. |
 | `exportOutputProperties` | Export [output properties](#use-output-properties) as Azure Pipelines output variables. |
 | `arguments` | Extra command-line arguments passed to JReleaser. |
 | `logLevel` | One of `debug`, `info`, `warn`, or `quiet`. |
+
+Explicit `--reproducible` or `--yolo` in `arguments` takes precedence over the corresponding input.
 
 ### GitHub App authentication
 
@@ -482,5 +486,4 @@ JReleaser replaces matching assets and adds missing ones, preserving the release
 
 Possible future improvements:
 
-- Additional CLI switches such as `reproducible` and `yolo`.
 - A single task that installs and runs JReleaser in one step.
