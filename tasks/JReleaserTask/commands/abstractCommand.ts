@@ -1,3 +1,4 @@
+import { repeatedOptions } from './repeatedOptions';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CommandResponse, ICommand } from '.';
@@ -98,6 +99,10 @@ export abstract class AbstractCommand implements ICommand {
     }
     this.addOption('--settings-file');
     this.addOption(file);
+  }
+
+  protected addRepeatedOption(flag: string, input: string) {
+    this.options.push(...repeatedOptions(flag, input));
   }
 
   protected setupCommandOptions(ctx: ITaskContext, optionMapping: { [key: string]: string }): void {

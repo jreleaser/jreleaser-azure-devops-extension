@@ -6,8 +6,8 @@ export abstract class AbstractPlatformAwareModelCommand extends AbstractModelCom
     super.initialize(ctx);
     this.setupCommandOptions(ctx, {
       selectCurrentPlatform: '--select-current-platform',
-      selectPlatform: '--select-platform',
-      rejectPlatform: '--reject-platform',
     });
+    this.addRepeatedOption('--select-platform', ctx.selectPlatform);
+    this.addRepeatedOption('--reject-platform', ctx.rejectPlatform);
   }
 }

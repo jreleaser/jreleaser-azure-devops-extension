@@ -297,9 +297,9 @@
     },
     {
       "name": "properties",
-      "type": "string",
+      "type": "multiLine",
       "label": "Set property",
-      "helpMarkDown": "Set a JReleaser property in `key=value` format.",
+      "helpMarkDown": "Set a JReleaser property in `key=value` format. Enter one value per line.",
       "visibleRule": "command = announce || command = assemble || command = catalog || command = changelog || command = checksum || command = config || command = deploy || command = download || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
       "groupName": "advancedArguments",
       "required": false
@@ -317,18 +317,18 @@
     },
     {
       "name": "selectPlatform",
-      "type": "string",
+      "type": "multiLine",
       "label": "Select platform",
-      "helpMarkDown": "Activates paths matching the given platform.",
+      "helpMarkDown": "Activates paths matching the given platform. Enter one value per line.",
       "visibleRule": "command = assemble || command = catalog || command = checksum || command = config || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
       "groupName": "advancedArguments",
       "required": false
     },
     {
       "name": "rejectPlatform",
-      "type": "string",
+      "type": "multiLine",
       "label": "Reject platform",
-      "helpMarkDown": "Activates paths not matching the given platform.",
+      "helpMarkDown": "Activates paths not matching the given platform. Enter one value per line.",
       "visibleRule": "command = assemble || command = catalog || command = checksum || command = config || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
       "groupName": "advancedArguments",
       "required": false
@@ -336,36 +336,36 @@
 
     {
       "name": "distribution",
-      "type": "string",
+      "type": "multiLine",
       "label": "Distribution",
-      "helpMarkDown": "Include a distribution.",
+      "helpMarkDown": "Include a distribution. Enter one value per line.",
       "visibleRule": "command = assemble || command = catalog || command = checksum || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = upload",
       "groupName": "advancedArguments",
       "required": false
     },
     {
       "name": "packager",
-      "type": "string",
+      "type": "multiLine",
       "label": "Packager",
-      "helpMarkDown": "Include a packager.",
+      "helpMarkDown": "Include a packager. Enter one value per line.",
       "visibleRule": "command = fullRelease || command = package || command = prepare || command = publish",
       "groupName": "advancedArguments",
       "required": false
     },
     {
       "name": "excludeDistribution",
-      "type": "string",
+      "type": "multiLine",
       "label": "Exclude distribution",
-      "helpMarkDown": "Exclude a distribution.",
+      "helpMarkDown": "Exclude a distribution. Enter one value per line.",
       "visibleRule": "command = assemble || command = catalog || command = checksum || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = upload",
       "groupName": "advancedArguments",
       "required": false
     },
     {
       "name": "excludePackager",
-      "type": "string",
+      "type": "multiLine",
       "label": "Exclude packager",
-      "helpMarkDown": "Exclude a packager.",
+      "helpMarkDown": "Exclude a packager. Enter one value per line.",
       "visibleRule": "command = fullRelease || command = package || command = prepare || command = publish",
       "groupName": "advancedArguments",
       "required": false

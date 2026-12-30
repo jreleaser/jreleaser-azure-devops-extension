@@ -289,6 +289,25 @@ When specified, the connection takes precedence. Missing or unsupported credenti
 CLI starts. The token is passed to the CLI process and inherited by its hooks. Use trusted release branches,
 configuration files and hooks. Do not run this step on untrusted pull requests.
 
+### Repeating CLI options
+
+Use a YAML literal block (`|`) for `properties`, `selectPlatform`, `rejectPlatform`, `distribution`,
+`excludeDistribution`, `packager` and `excludePackager`. Each nonblank line becomes a separate option.
+Single values still work. Keep spaces and commas within values and avoid mixing include and exclude filters.
+
+```yaml
+- task: JReleaserInvoker@0
+  inputs:
+    command: fullRelease
+    dryRun: true
+    distribution: |
+      app
+      cli
+    properties: |
+      project.name=My App
+      project.version=1.2.3
+```
+
 ### Configuration and base directory
 
 `configFile` defaults to `$(System.DefaultWorkingDirectory)/jreleaser.yml`. Specify the file explicitly for a
