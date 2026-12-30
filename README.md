@@ -389,6 +389,29 @@ steps:
     templateEvalTargetDirectory: 'app/generated'
 ```
 
+### Filter release operations
+
+Each input below has an exclusion counterpart such as `excludeUploaderName`. Use one value per line.
+Choose inclusion or exclusion for a command. JReleaser treats those two groups as alternatives.
+
+| Inputs | Commands |
+| --- | --- |
+| `assembler` | `assemble` |
+| `downloader`, `downloaderName` | `download` |
+| `deployer`, `deployerName` | `catalog`, `deploy`, `release`, `fullRelease` |
+| `uploader`, `uploaderName` | `upload`, `release`, `fullRelease` |
+| `cataloger` | `catalog`, `upload`, `release`, `fullRelease` |
+| `announcer` | `announce`, `fullRelease` |
+
+```yaml
+- task: JReleaserInvoker@0
+  inputs:
+    command: fullRelease
+    dryRun: true
+    excludeAnnouncer: slack
+    excludeUploaderName: internal
+```
+
 ## Supported Commands
 
 Use these values in the `command` input.

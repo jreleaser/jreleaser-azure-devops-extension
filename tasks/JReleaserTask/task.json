@@ -391,6 +391,168 @@
       "required": false
     },
     {
+      "name": "downloader",
+      "type": "multiLine",
+      "label": "Downloader",
+      "helpMarkDown": "Include by type. Enter one value per line.",
+      "visibleRule": "command = download",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "downloaderName",
+      "type": "multiLine",
+      "label": "Downloader name",
+      "helpMarkDown": "Include by name. Enter one value per line.",
+      "visibleRule": "command = download",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeDownloader",
+      "type": "multiLine",
+      "label": "Exclude downloader",
+      "helpMarkDown": "Exclude by type. Enter one value per line.",
+      "visibleRule": "command = download",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeDownloaderName",
+      "type": "multiLine",
+      "label": "Exclude downloader name",
+      "helpMarkDown": "Exclude by name. Enter one value per line.",
+      "visibleRule": "command = download",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "assembler",
+      "type": "multiLine",
+      "label": "Assembler",
+      "helpMarkDown": "Include by type. Enter one value per line.",
+      "visibleRule": "command = assemble",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeAssembler",
+      "type": "multiLine",
+      "label": "Exclude assembler",
+      "helpMarkDown": "Exclude by type. Enter one value per line.",
+      "visibleRule": "command = assemble",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "cataloger",
+      "type": "multiLine",
+      "label": "Cataloger",
+      "helpMarkDown": "Include by type. Enter one value per line.",
+      "visibleRule": "command = catalog || command = fullRelease || command = release || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "deployer",
+      "type": "multiLine",
+      "label": "Deployer",
+      "helpMarkDown": "Include by type. Enter one value per line.",
+      "visibleRule": "command = catalog || command = deploy || command = fullRelease || command = release",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "deployerName",
+      "type": "multiLine",
+      "label": "Deployer name",
+      "helpMarkDown": "Include by name. Enter one value per line.",
+      "visibleRule": "command = catalog || command = deploy || command = fullRelease || command = release",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeCataloger",
+      "type": "multiLine",
+      "label": "Exclude cataloger",
+      "helpMarkDown": "Exclude by type. Enter one value per line.",
+      "visibleRule": "command = catalog || command = fullRelease || command = release || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeDeployer",
+      "type": "multiLine",
+      "label": "Exclude deployer",
+      "helpMarkDown": "Exclude by type. Enter one value per line.",
+      "visibleRule": "command = catalog || command = deploy || command = fullRelease || command = release",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeDeployerName",
+      "type": "multiLine",
+      "label": "Exclude deployer name",
+      "helpMarkDown": "Exclude by name. Enter one value per line.",
+      "visibleRule": "command = catalog || command = deploy || command = fullRelease || command = release",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "uploader",
+      "type": "multiLine",
+      "label": "Uploader",
+      "helpMarkDown": "Include by type. Enter one value per line.",
+      "visibleRule": "command = fullRelease || command = release || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "uploaderName",
+      "type": "multiLine",
+      "label": "Uploader name",
+      "helpMarkDown": "Include by name. Enter one value per line.",
+      "visibleRule": "command = fullRelease || command = release || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeUploader",
+      "type": "multiLine",
+      "label": "Exclude uploader",
+      "helpMarkDown": "Exclude by type. Enter one value per line.",
+      "visibleRule": "command = fullRelease || command = release || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeUploaderName",
+      "type": "multiLine",
+      "label": "Exclude uploader name",
+      "helpMarkDown": "Exclude by name. Enter one value per line.",
+      "visibleRule": "command = fullRelease || command = release || command = upload",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "announcer",
+      "type": "multiLine",
+      "label": "Announcer",
+      "helpMarkDown": "Include by type. Enter one value per line.",
+      "visibleRule": "command = announce || command = fullRelease",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
+      "name": "excludeAnnouncer",
+      "type": "multiLine",
+      "label": "Exclude announcer",
+      "helpMarkDown": "Exclude by type. Enter one value per line.",
+      "visibleRule": "command = announce || command = fullRelease",
+      "groupName": "advancedArguments",
+      "required": false
+    },
+    {
       "name": "logLevel",
       "type": "pickList",
       "label": "Log level",

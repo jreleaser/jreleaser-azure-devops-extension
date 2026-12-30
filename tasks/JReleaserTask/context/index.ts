@@ -28,6 +28,25 @@ export interface ITaskContext {
   excludeDistribution: string;
   excludePackager: string;
 
+  downloader?: string;
+  downloaderName?: string;
+  excludeDownloader?: string;
+  excludeDownloaderName?: string;
+  assembler?: string;
+  excludeAssembler?: string;
+  cataloger?: string;
+  deployer?: string;
+  deployerName?: string;
+  excludeCataloger?: string;
+  excludeDeployer?: string;
+  excludeDeployerName?: string;
+  uploader?: string;
+  uploaderName?: string;
+  excludeUploader?: string;
+  excludeUploaderName?: string;
+  announcer?: string;
+  excludeAnnouncer?: string;
+
   // Init Arguments
   initFormat: string;
   initOverwrite: boolean;
