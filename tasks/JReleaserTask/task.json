@@ -101,7 +101,8 @@
         "announce": "announce",
         "assembly": "assembly",
         "changelog": "changelog",
-        "download": "download"
+        "download": "download",
+        "deploy": "deploy"
       },
       "helpMarkDown": "Configuration type. If not specified, the default configuration is displayed.",
       "visibleRule": "command = config",
@@ -385,8 +386,8 @@
       "name": "outputDirectory",
       "type": "string",
       "label": "Output directory",
-      "helpMarkDown": "Directory for JReleaser output. Relative paths start at the JReleaser base directory. JReleaser appends jreleaser/. System properties, JRELEASER_OUTPUT_DIRECTORY and explicit output options in Arguments take precedence.",
-      "visibleRule": "command = announce || command = assemble || command = catalog || command = changelog || command = checksum || command = config || command = deploy || command = download || command = fullRelease || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
+      "helpMarkDown": "Directory for JReleaser output. Relative paths start at the JReleaser base directory. JReleaser appends jreleaser/. System properties, JRELEASER_OUTPUT_DIRECTORY and explicit output options in Arguments take precedence. For init, JReleaser 1.27.0 still writes the configuration and trace in the base directory.",
+      "visibleRule": "command = announce || command = assemble || command = catalog || command = changelog || command = checksum || command = config || command = deploy || command = download || command = fullRelease || command = init || command = package || command = prepare || command = publish || command = release || command = sign || command = templateEval || command = upload",
       "groupName": "advancedArguments",
       "required": false
     },

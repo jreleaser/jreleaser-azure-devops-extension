@@ -333,10 +333,16 @@ steps:
 `init`, `templateGenerate`, and `release --auto-config` default to the task working directory. Use
 `baseDirectory` or `--basedir` to select a different directory for these commands.
 
+For `command: config`, choose `configType: deploy` to display the deployment configuration (`config --deploy`).
+This does not run the `deploy` command.
+
+For `init`, `outputDirectory` forwards `--output-directory` unless supplied in `arguments`.
+JReleaser 1.27.0 still writes the configuration file and trace log in the base directory.
+Use `baseDirectory` to choose where to create them.
+
 ### Generate and evaluate templates
 
-`init` creates a configuration file in the base directory. `templateGenerate` writes templates under
-`src/jreleaser` in that directory. This example creates Homebrew templates under
+`templateGenerate` writes templates under `src/jreleaser` in the base directory. This example creates Homebrew templates under
 `app/src/jreleaser/distributions/sample/brew/` and writes the trace log to `logs/jreleaser/trace.log`.
 
 ```yaml
