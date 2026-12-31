@@ -67,3 +67,21 @@ test('inherited filters support multiple exclusions and preserve explicit argume
   checksum.initialize(createContext('', { command: 'checksum', distribution: 'a\nb', properties: ' \n ' }));
   assert.deepEqual(checksum.options, ['checksum', '--distribution', 'a', '--distribution', 'b']);
 });
+
+test('keeps leading @ literal in task values and preserves CLI argument files', () => {
+  const cmd = new JReleaserFullRelease({} as ToolRunner);
+  cmd.initialize(
+    createContext('@flags.args', {
+      command: 'fullRelease',
+      excludeDistribution: '@app\n@@cli',
+      excludeUploaderName: '@build team',
+    }),
+  );
+  assert.deepEqual(cmd.options, [
+    'full-release',
+    '@flags.args',
+    '--exclude-distribution=@app',
+    '--exclude-distribution=@@cli',
+    '--exclude-uploader-name=@build team',
+  ]);
+});

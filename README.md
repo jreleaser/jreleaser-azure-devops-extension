@@ -275,6 +275,7 @@ Common inputs:
 | `logLevel` | One of `debug`, `info`, `warn`, or `quiet`. |
 
 Explicit `--reproducible` or `--yolo` in `arguments` takes precedence over the corresponding input.
+If an argument file sets either switch, leave its task input off to avoid duplicate options.
 
 ### GitHub App authentication
 
@@ -297,6 +298,7 @@ configuration files and hooks. Do not run this step on untrusted pull requests.
 
 Use a YAML literal block (`|`) for `properties`, `selectPlatform`, `rejectPlatform`, `distribution`,
 `excludeDistribution`, `packager` and `excludePackager`. Each nonblank line becomes a separate option.
+Leading `@` is literal in these fields and the release filters below. Use `arguments` for argument files.
 Single values still work. Keep spaces and commas within values and avoid mixing include and exclude filters.
 
 ```yaml
@@ -307,10 +309,9 @@ Single values still work. Keep spaces and commas within values and avoid mixing 
     distribution: |
       app
       cli
-    properties: |
-      project.name=My App
-      project.version=1.2.3
 ```
+
+The Invoker forwards `properties` as repeated `--set-property` options. JReleaser determines which values take effect.
 
 ### Configuration and base directory
 
@@ -422,6 +423,7 @@ steps:
 
 Each input below has an exclusion counterpart such as `excludeUploaderName`. Use one value per line.
 Choose inclusion or exclusion for a command. JReleaser treats those two groups as alternatives.
+Use filters only on the listed commands. Other commands ignore them. For `release`, use `--auto-config` without filters.
 
 | Inputs | Commands |
 | --- | --- |

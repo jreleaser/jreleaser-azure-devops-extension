@@ -69,11 +69,28 @@ release:
     );
     const task: NodeJS.ProcessEnv = { ...inputs, INPUT_COMMAND: command };
     if (command === 'fullRelease') {
+      // Expanding this file would print the version and skip the dry run.
+      fs.writeFileSync(path.join(repo, 'names.args'), 'internal\n--version\n');
+      task.INPUT_EXCLUDEUPLOADERNAME = 'internal\n@names.args';
+      task.INPUT_REPRODUCIBLE = 'true';
+      task.INPUT_YOLO = 'true';
       task.INPUT_DRYRUN = 'true';
       task.INPUT_PUBLISHSUMMARY = 'true';
     }
     const text = invoke(`git-${command}`, task, false, repo);
-    if (command === 'fullRelease') assert.match(text, /\[command\].*--dry-run\b/);
+    if (command === 'fullRelease') {
+      const line = text.split(/\r?\n/).find(line => line.includes('[command]') && line.includes('full-release'));
+      assert.ok(line);
+      for (const flag of [
+        '--dry-run',
+        '--reproducible',
+        '--yolo',
+        '--exclude-uploader-name internal',
+        '--exclude-uploader-name=@names.args',
+      ]) {
+        assert.ok(line.includes(flag), flag);
+      }
+    }
     const summaries = [...text.matchAll(/^##vso\[task\.uploadsummary[^\]]*\]([^\r\n]+)/gm)];
     assert.equal(summaries.length, command === 'fullRelease' ? 1 : 0);
     if (summaries.length) {
