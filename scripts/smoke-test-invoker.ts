@@ -87,6 +87,14 @@ release:
     assert.ok(!fs.existsSync(path.join(app, 'out', 'jreleaser', 'output.properties')));
   }
 
+  const deployView = invoke(
+    'git-config-deploy',
+    { ...inputs, INPUT_COMMAND: 'config', INPUT_CONFIGTYPE: 'deploy' },
+    false,
+    repo,
+  );
+  assert.match(deployView, /\[command\].*config .*--deploy\b/);
+
   // A successful command can still pick the wrong artifact when both directories contain the same path.
   fs.appendFileSync(configFile, 'files:\n  artifacts:\n    - path: dist/sample.zip\n');
   for (const dir of [repo, app]) fs.mkdirSync(path.join(dir, 'dist'));
@@ -258,7 +266,12 @@ export function verifyInvoker(runtime: string, invoke: Invoke, env: NodeJS.Proce
 
   const generated = path.join(runtime, 'generated files');
   fs.mkdirSync(generated);
-  invoke('init', { INPUT_COMMAND: 'init', INPUT_BASEDIRECTORY: generated, INPUT_INITFORMAT: 'yml' });
+  invoke('init', {
+    INPUT_COMMAND: 'init',
+    INPUT_BASEDIRECTORY: generated,
+    INPUT_INITFORMAT: 'yml',
+    INPUT_OUTPUTDIRECTORY: 'init logs',
+  });
   assert.ok(fs.statSync(path.join(generated, 'jreleaser.yml')).size > 0);
   assert.ok(!fs.existsSync(path.join(runtime, 'jreleaser.yml')));
 

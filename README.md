@@ -293,6 +293,25 @@ When specified, the connection takes precedence. Missing or unsupported credenti
 CLI starts. The token is passed to the CLI process and inherited by its hooks. Use trusted release branches,
 configuration files and hooks. Do not run this step on untrusted pull requests.
 
+### Repeating CLI options
+
+Use a YAML literal block (`|`) for `properties`, `selectPlatform`, `rejectPlatform`, `distribution`,
+`excludeDistribution`, `packager` and `excludePackager`. Each nonblank line becomes a separate option.
+Single values still work. Keep spaces and commas within values and avoid mixing include and exclude filters.
+
+```yaml
+- task: JReleaserInvoker@0
+  inputs:
+    command: fullRelease
+    dryRun: true
+    distribution: |
+      app
+      cli
+    properties: |
+      project.name=My App
+      project.version=1.2.3
+```
+
 ### Configuration and base directory
 
 `configFile` defaults to `$(System.DefaultWorkingDirectory)/jreleaser.yml`. Specify the file explicitly for a
@@ -337,10 +356,16 @@ steps:
 `init`, `templateGenerate`, and `release --auto-config` default to the task working directory. Use
 `baseDirectory` or `--basedir` to select a different directory for these commands.
 
+For `command: config`, choose `configType: deploy` to display the deployment configuration (`config --deploy`).
+This does not run the `deploy` command.
+
+For `init`, `outputDirectory` forwards `--output-directory` unless supplied in `arguments`.
+JReleaser 1.27.0 still writes the configuration file and trace log in the base directory.
+Use `baseDirectory` to choose where to create them.
+
 ### Generate and evaluate templates
 
-`init` creates a configuration file in the base directory. `templateGenerate` writes templates under
-`src/jreleaser` in that directory. This example creates Homebrew templates under
+`templateGenerate` writes templates under `src/jreleaser` in the base directory. This example creates Homebrew templates under
 `app/src/jreleaser/distributions/sample/brew/` and writes the trace log to `logs/jreleaser/trace.log`.
 
 ```yaml
@@ -391,6 +416,29 @@ steps:
     templateEvalType: 'assembly'
     templateEvalInput: 'app/version.txt.tpl'
     templateEvalTargetDirectory: 'app/generated'
+```
+
+### Filter release operations
+
+Each input below has an exclusion counterpart such as `excludeUploaderName`. Use one value per line.
+Choose inclusion or exclusion for a command. JReleaser treats those two groups as alternatives.
+
+| Inputs | Commands |
+| --- | --- |
+| `assembler` | `assemble` |
+| `downloader`, `downloaderName` | `download` |
+| `deployer`, `deployerName` | `catalog`, `deploy`, `release`, `fullRelease` |
+| `uploader`, `uploaderName` | `upload`, `release`, `fullRelease` |
+| `cataloger` | `catalog`, `upload`, `release`, `fullRelease` |
+| `announcer` | `announce`, `fullRelease` |
+
+```yaml
+- task: JReleaserInvoker@0
+  inputs:
+    command: fullRelease
+    dryRun: true
+    excludeAnnouncer: slack
+    excludeUploaderName: internal
 ```
 
 ## Supported Commands

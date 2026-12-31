@@ -1,9 +1,11 @@
+import { filterOptions } from './filters';
 import { ITaskContext } from '../context';
 import { AbstractLoggingCommand } from './abstractLoggingCommand';
 
 export abstract class AbstractModelCommand extends AbstractLoggingCommand {
   override initialize(ctx: ITaskContext): void {
     super.initialize(ctx);
+    this.options.push(...filterOptions(ctx));
     this.setupSettingsFile(ctx);
     for (const key of ['reproducible', 'yolo'] as const) {
       const flag = '--' + key;
@@ -15,7 +17,7 @@ export abstract class AbstractModelCommand extends AbstractLoggingCommand {
       gitRootSearch: '--git-root-search',
       strict: '--strict',
       configFile: '--config-file',
-      properties: '--set-property',
     });
+    this.addRepeatedOption('--set-property', ctx.properties);
   }
 }

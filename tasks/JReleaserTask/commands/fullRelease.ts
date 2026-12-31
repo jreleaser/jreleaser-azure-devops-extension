@@ -10,22 +10,10 @@ export class JReleaserFullRelease extends AbstractPlatformAwareModelCommand {
 
   protected setup(ctx: ITaskContext): void {
     this.setCommand('full-release');
-    if (ctx.distribution && ctx.distribution !== '') {
-      this.addOption('--distribution');
-      this.addOption(ctx.distribution);
-    }
-    if (ctx.excludeDistribution && ctx.excludeDistribution !== '') {
-      this.addOption('--exclude-distribution');
-      this.addOption(ctx.excludeDistribution);
-    }
-    if (ctx.packager && ctx.packager !== '') {
-      this.addOption('--packager');
-      this.addOption(ctx.packager);
-    }
-    if (ctx.excludePackager && ctx.excludePackager !== '') {
-      this.addOption('--exclude-packager');
-      this.addOption(ctx.excludePackager);
-    }
+    this.addRepeatedOption('--distribution', ctx.distribution);
+    this.addRepeatedOption('--exclude-distribution', ctx.excludeDistribution);
+    this.addRepeatedOption('--packager', ctx.packager);
+    this.addRepeatedOption('--exclude-packager', ctx.excludePackager);
     if (ctx.dryRun) {
       this.addOption('--dry-run');
     }

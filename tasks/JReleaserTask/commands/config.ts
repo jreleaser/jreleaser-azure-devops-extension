@@ -23,6 +23,9 @@ export class JReleaserConfig extends AbstractPlatformAwareModelCommand {
       case 'changelog':
         this.addOption('--changelog');
         break;
+      case 'deploy':
+        this.addOption('--deploy');
+        break;
       case 'download':
         this.addOption('--download');
         break;

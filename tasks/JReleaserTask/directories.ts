@@ -110,7 +110,8 @@ export function resolveDirectories(ctx: DirectoryContext) {
   const base = resolveBaseDirectory(ctx);
   const { args } = base;
   const argument = outputArgument(args);
-  const input = CONFIG_FILE_COMMANDS.has(ctx.command) ? ctx.outputDirectory?.trim() : undefined;
+  const input =
+    ctx.command === 'init' || CONFIG_FILE_COMMANDS.has(ctx.command) ? ctx.outputDirectory?.trim() : undefined;
   if (input && argument === undefined) {
     // An attached value keeps a leading @ literal and lets the CLI resolve relative paths against basedir.
     args.push(`--output-directory=${input}`);

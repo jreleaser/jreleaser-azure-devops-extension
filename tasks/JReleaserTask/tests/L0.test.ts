@@ -40,7 +40,11 @@ describe('JReleaserTask L0 Suite', () => {
     // The agent translates an empty filePath to the checkout root before the task runs.
     assert.equal(input('baseDirectory').type, 'string');
     assert.equal(input('outputDirectory').type, 'string');
-    assert.equal(input('outputDirectory').visibleRule, input('configFile').visibleRule);
+    assert.deepEqual(
+      input('outputDirectory').visibleRule.split(' || ').sort(),
+      [...input('configFile').visibleRule.split(' || '), 'command = init'].sort(),
+    );
+    assert.equal(input('configType').options.deploy, 'deploy');
     for (const name of ['properties', 'baseDirectory']) {
       assert.equal(input(name).defaultValue ?? '', '', name);
     }
@@ -259,9 +263,9 @@ describe('JReleaserTask L0 Suite', () => {
     ] as const) {
       const init = new JReleaserInit({} as ToolRunner);
       init.initialize(
-        createContext(args, { command: 'init', baseDirectory, initOverwrite: true, outputDirectory: 'ignored' }),
+        createContext(args, { command: 'init', baseDirectory, initOverwrite: true, outputDirectory: 'logs dir' }),
       );
-      assert.deepEqual(init.options, ['init', ...expected, '-o']);
+      assert.deepEqual(init.options, ['init', ...expected, '--output-directory=logs dir', '-o']);
 
       const generate = new JReleaserTemplateGenerate({} as ToolRunner);
       generate.initialize(

@@ -10,14 +10,8 @@ export class JReleaserRelease extends AbstractPlatformAwareModelCommand {
 
   protected setup(ctx: ITaskContext): void {
     this.setCommand('release');
-    if (ctx.distribution && ctx.distribution !== '') {
-      this.addOption('--distribution');
-      this.addOption(ctx.distribution);
-    }
-    if (ctx.excludeDistribution && ctx.excludeDistribution !== '') {
-      this.addOption('--exclude-distribution');
-      this.addOption(ctx.excludeDistribution);
-    }
+    this.addRepeatedOption('--distribution', ctx.distribution);
+    this.addRepeatedOption('--exclude-distribution', ctx.excludeDistribution);
     if (ctx.dryRun) {
       this.options.push('--dry-run');
     }

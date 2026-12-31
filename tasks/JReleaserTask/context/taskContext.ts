@@ -118,6 +118,78 @@ export default class TaskContext implements ITaskContext {
   }
 
   // Init Arguments
+  get downloader() {
+    return this.getInput('downloader');
+  }
+
+  get downloaderName() {
+    return this.getInput('downloaderName');
+  }
+
+  get excludeDownloader() {
+    return this.getInput('excludeDownloader');
+  }
+
+  get excludeDownloaderName() {
+    return this.getInput('excludeDownloaderName');
+  }
+
+  get assembler() {
+    return this.getInput('assembler');
+  }
+
+  get excludeAssembler() {
+    return this.getInput('excludeAssembler');
+  }
+
+  get cataloger() {
+    return this.getInput('cataloger');
+  }
+
+  get deployer() {
+    return this.getInput('deployer');
+  }
+
+  get deployerName() {
+    return this.getInput('deployerName');
+  }
+
+  get excludeCataloger() {
+    return this.getInput('excludeCataloger');
+  }
+
+  get excludeDeployer() {
+    return this.getInput('excludeDeployer');
+  }
+
+  get excludeDeployerName() {
+    return this.getInput('excludeDeployerName');
+  }
+
+  get uploader() {
+    return this.getInput('uploader');
+  }
+
+  get uploaderName() {
+    return this.getInput('uploaderName');
+  }
+
+  get excludeUploader() {
+    return this.getInput('excludeUploader');
+  }
+
+  get excludeUploaderName() {
+    return this.getInput('excludeUploaderName');
+  }
+
+  get announcer() {
+    return this.getInput('announcer');
+  }
+
+  get excludeAnnouncer() {
+    return this.getInput('excludeAnnouncer');
+  }
+
   get initFormat() {
     return this.getInput('initFormat');
   }
