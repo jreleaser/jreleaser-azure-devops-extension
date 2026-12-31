@@ -298,7 +298,10 @@ configuration files and hooks. Do not run this step on untrusted pull requests.
 
 Use a YAML literal block (`|`) for `properties`, `selectPlatform`, `rejectPlatform`, `distribution`,
 `excludeDistribution`, `packager` and `excludePackager`. Each nonblank line becomes a separate option.
-Leading `@` is literal in these fields and the release filters below. Use `arguments` for argument files.
+In these fields and the release filters below, both `@foo` and the 0.7.0 escape `@@foo` select the literal
+name `@foo`. Use `@@@foo` for a name starting with two at signs. These values never load argument files.
+If you used a file in a filter input, move the option and file reference to `arguments` (for example,
+`arguments: '--exclude-distribution @exclude.args'` when the file contains the distribution name).
 Single values still work. Keep spaces and commas within values and avoid mixing include and exclude filters.
 
 ```yaml

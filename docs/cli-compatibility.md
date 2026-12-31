@@ -42,7 +42,7 @@ Choose a CLI command to see every option, its short alias where available, and t
 ## Usage notes
 
 - **Release modes.** The 35 options in the CLI's `release` Auto Config group, including `--previous-tag-name`, `--project-version` and `--draft`, have no dedicated inputs. This group is specific to `release`. Do not assume those options exist on `full-release`. Check the CLI synopsis for mutually exclusive groups.
-- **Repeated options.** Use one value per line for repeatable inputs. Leading `@` is literal in those fields. Use `arguments` for argument files. Avoid setting an option both in a file and in a task input.
+- **Repeated options.** Use one value per line for repeatable inputs. Both `@foo` and `@@foo` mean the literal `@foo`. Use `@@@foo` for `@@foo`. Only use `arguments` for argument files. Avoid setting an option both in a file and in a task input.
 - **Selectors.** Use `configType` for the five mapped views, including `deploy`. For `templateGenerate`, choose `templateGenerateType` first (`announcer`, `assembler` or `packager`). For `templateEval`, supply a mode, an input file or directory, and a target directory.
 - **Paths.** `init` accepts `outputDirectory`, but CLI 1.27.0 still writes its configuration and trace in the base directory. Template generation uses `templateGenerateOutputDirectory`. See [directory precedence](../README.md#output-file-location).
 - **Values.** A selector such as `logLevel=debug` means YAML `logLevel: debug`. Use double quotes around arguments containing spaces. Avoid providing the same option through both routes. `properties` maps to `-P`, while JVM-style `-D` assignments use `arguments`.

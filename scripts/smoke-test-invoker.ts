@@ -162,6 +162,55 @@ release:
   assert.ok(summary);
   assert.ok(fs.readFileSync(summary[1], 'utf8').includes('sample.zip'));
 
+  // Both @foo (escaped) and @exclude.args (literal) must be excluded.
+  // If the CLI reads exclude.args, it will exclude the control distribution instead.
+  const filterConfig = path.join(repo, 'filters.yml');
+  fs.writeFileSync(path.join(repo, 'exclude.args'), 'control\n');
+  fs.writeFileSync(path.join(repo, 'foo.zip'), 'foo');
+  fs.writeFileSync(path.join(repo, 'args.zip'), 'args');
+  fs.writeFileSync(
+    filterConfig,
+    `project:
+  name: smoke
+  version: '1.0.0'
+  description: Checksum filters
+  authors: [Demo]
+  copyright: Demo
+  license: Apache-2.0
+  links:
+    homepage: https://example.org
+    documentation: https://example.org/docs
+distributions:
+  '@foo':
+    type: BINARY
+    artifacts: [{path: foo.zip}]
+  '@exclude.args':
+    type: BINARY
+    artifacts: [{path: args.zip}]
+  control:
+    type: BINARY
+    artifacts: [{path: dist/sample.zip}]
+`,
+  );
+  const output = path.join(runtime, 'filtered');
+  invoke(
+    'git-checksum-at',
+    {
+      ...inputs,
+      INPUT_CONFIGFILE: filterConfig,
+      INPUT_COMMAND: 'checksum',
+      INPUT_EXCLUDEDISTRIBUTION: '@@foo\n@exclude.args',
+      INPUT_OUTPUTDIRECTORY: output,
+    },
+    false,
+    repo,
+  );
+  const filtered = path.join(output, 'jreleaser', 'checksums', 'checksums_sha256.txt');
+  assert.equal(
+    fs.readFileSync(filtered, 'utf8').trim(),
+    createHash('sha256').update('root artifact').digest('hex') + '  sample.zip',
+  );
+
   // A hook inherits the selected task directory even when the agent supplied a different value.
   fs.appendFileSync(configFile, 'hooks:\n  command:\n    before:\n      - cmd: node check-basedir.js\n');
   fs.writeFileSync(

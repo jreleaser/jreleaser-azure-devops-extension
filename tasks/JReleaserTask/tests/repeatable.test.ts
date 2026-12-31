@@ -73,7 +73,7 @@ test('keeps leading @ literal in task values and preserves CLI argument files', 
   cmd.initialize(
     createContext('@flags.args', {
       command: 'fullRelease',
-      excludeDistribution: '@app\n@@cli',
+      excludeDistribution: '@app\n@@cli\n@@@tools',
       excludeUploaderName: '@build team',
     }),
   );
@@ -81,7 +81,8 @@ test('keeps leading @ literal in task values and preserves CLI argument files', 
     'full-release',
     '@flags.args',
     '--exclude-distribution=@app',
-    '--exclude-distribution=@@cli',
+    '--exclude-distribution=@cli',
+    '--exclude-distribution=@@tools',
     '--exclude-uploader-name=@build team',
   ]);
 });
