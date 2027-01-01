@@ -1,10 +1,10 @@
 import * as assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ToolRunner } from 'azure-pipelines-task-lib/toolrunner';
-import { createContext } from './createContext';
-import { JReleaserFullRelease } from '../commands/fullRelease';
 import { JReleaserChecksum } from '../commands/checksum';
+import { JReleaserFullRelease } from '../commands/fullRelease';
 import { JReleaserPackage } from '../commands/package';
+import { createContext } from './createContext';
 
 test('one option per nonblank line with CRLF and literal punctuation', () => {
   const cmd = new JReleaserFullRelease({} as ToolRunner);
@@ -37,6 +37,7 @@ test('one option per nonblank line with CRLF and literal punctuation', () => {
     'windows',
   ]);
 });
+
 test('inherited filters support multiple exclusions and preserve explicit arguments', () => {
   const cmd = new JReleaserPackage({} as ToolRunner);
   cmd.initialize(

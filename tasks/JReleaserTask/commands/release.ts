@@ -1,6 +1,6 @@
+import * as toolrunner from 'azure-pipelines-task-lib/toolrunner';
 import { CommandResponse, CommandStatus } from '.';
 import { ITaskContext } from '../context';
-import * as toolrunner from 'azure-pipelines-task-lib/toolrunner';
 import { AbstractPlatformAwareModelCommand } from './abstractPlatformAwareModelCommand';
 
 export class JReleaserRelease extends AbstractPlatformAwareModelCommand {
@@ -13,7 +13,7 @@ export class JReleaserRelease extends AbstractPlatformAwareModelCommand {
     this.addRepeatedOption('--distribution', ctx.distribution);
     this.addRepeatedOption('--exclude-distribution', ctx.excludeDistribution);
     if (ctx.dryRun) {
-      this.options.push('--dry-run');
+      this.addOption('--dry-run');
     }
   }
 

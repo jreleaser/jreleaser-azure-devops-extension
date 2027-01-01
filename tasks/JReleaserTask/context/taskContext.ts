@@ -117,7 +117,7 @@ export default class TaskContext implements ITaskContext {
     return this.getInput('arguments');
   }
 
-  // Init Arguments
+  // Filter Arguments
   get downloader() {
     return this.getInput('downloader');
   }
@@ -190,6 +190,7 @@ export default class TaskContext implements ITaskContext {
     return this.getInput('excludeAnnouncer');
   }
 
+  // Init Arguments
   get initFormat() {
     return this.getInput('initFormat');
   }

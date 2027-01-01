@@ -162,8 +162,35 @@ release:
   assert.ok(summary);
   assert.ok(fs.readFileSync(summary[1], 'utf8').includes('sample.zip'));
 
+  verifyLiteralDistributionFilters(repo, runtime, invoke, inputs);
+
+  // A hook inherits the selected task directory even when the agent supplied a different value.
+  fs.appendFileSync(configFile, 'hooks:\n  command:\n    before:\n      - cmd: node check-basedir.js\n');
+  fs.writeFileSync(
+    path.join(app, 'check-basedir.js'),
+    "require('node:fs').writeFileSync('hook-basedir.txt', process.env.JRELEASER_BASEDIR || '');\n",
+  );
+  const text = invoke(
+    'git-hook-basedir',
+    {
+      ...inputs,
+      INPUT_COMMAND: 'checksum',
+      INPUT_BASEDIRECTORY: path.relative(repo, app),
+      INPUT_GITROOTSEARCH: 'true',
+      JRELEASER_BASEDIR: repo,
+    },
+    false,
+    repo,
+  );
+  assert.equal(fs.readFileSync(path.join(app, 'hook-basedir.txt'), 'utf8'), app);
+  checkReport(path.join(app, 'out'), text, '3.0.1', head);
+}
+
+function verifyLiteralDistributionFilters(repo: string, runtime: string, invoke: Invoke, inputs: NodeJS.ProcessEnv) {
   // Both @foo (escaped) and @exclude.args (literal) must be excluded.
   // If the CLI reads exclude.args, it will exclude the control distribution instead.
+  const content = 'control artifact';
+  fs.writeFileSync(path.join(repo, 'control.zip'), content);
   const filterConfig = path.join(repo, 'filters.yml');
   fs.writeFileSync(path.join(repo, 'exclude.args'), 'control\n');
   fs.writeFileSync(path.join(repo, 'foo.zip'), 'foo');
@@ -189,7 +216,7 @@ distributions:
     artifacts: [{path: args.zip}]
   control:
     type: BINARY
-    artifacts: [{path: dist/sample.zip}]
+    artifacts: [{path: control.zip}]
 `,
   );
   const output = path.join(runtime, 'filtered');
@@ -208,29 +235,8 @@ distributions:
   const filtered = path.join(output, 'jreleaser', 'checksums', 'checksums_sha256.txt');
   assert.equal(
     fs.readFileSync(filtered, 'utf8').trim(),
-    createHash('sha256').update('root artifact').digest('hex') + '  sample.zip',
+    createHash('sha256').update(content).digest('hex') + '  control.zip',
   );
-
-  // A hook inherits the selected task directory even when the agent supplied a different value.
-  fs.appendFileSync(configFile, 'hooks:\n  command:\n    before:\n      - cmd: node check-basedir.js\n');
-  fs.writeFileSync(
-    path.join(app, 'check-basedir.js'),
-    "require('node:fs').writeFileSync('hook-basedir.txt', process.env.JRELEASER_BASEDIR || '');\n",
-  );
-  const text = invoke(
-    'git-hook-basedir',
-    {
-      ...inputs,
-      INPUT_COMMAND: 'checksum',
-      INPUT_BASEDIRECTORY: path.relative(repo, app),
-      INPUT_GITROOTSEARCH: 'true',
-      JRELEASER_BASEDIR: repo,
-    },
-    false,
-    repo,
-  );
-  assert.equal(fs.readFileSync(path.join(app, 'hook-basedir.txt'), 'utf8'), app);
-  checkReport(path.join(app, 'out'), text, '3.0.1', head);
 }
 
 export function verifyInvoker(runtime: string, invoke: Invoke, env: NodeJS.ProcessEnv) {

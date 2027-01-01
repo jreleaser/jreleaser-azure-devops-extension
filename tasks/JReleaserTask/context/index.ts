@@ -30,6 +30,7 @@ export interface ITaskContext {
   excludeDistribution: string;
   excludePackager: string;
 
+  // Filter Arguments
   downloader?: string;
   downloaderName?: string;
   excludeDownloader?: string;

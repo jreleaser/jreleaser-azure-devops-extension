@@ -1,9 +1,9 @@
-import { repeatedOptions } from './repeatedOptions';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as toolrunner from 'azure-pipelines-task-lib/toolrunner';
 import { CommandResponse, ICommand } from '.';
 import { ITaskContext } from '../context';
-import * as toolrunner from 'azure-pipelines-task-lib/toolrunner';
+import { repeatedOptions } from './repeatedOptions';
 
 export function parseArgumentLine(argString: string): string[] {
   const args: string[] = [];

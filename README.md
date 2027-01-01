@@ -448,7 +448,7 @@ Use filters only on the listed commands. Other commands ignore them. For `releas
 
 ## Supported Commands
 
-Use these values in the `command` input.
+Use these values in the `command` input. See the [CLI compatibility matrix](https://github.com/jreleaser/jreleaser-azure-devops-extension/blob/81aaae02456f04e9851e64846575fd14f77ac001/docs/cli-compatibility.md) for the options supported by each command.
 
 | Input value | JReleaser command |
 | --- | --- |
