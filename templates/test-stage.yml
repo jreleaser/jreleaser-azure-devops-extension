@@ -7,10 +7,6 @@ stages:
   - job: Smoke_Package
     strategy:
       matrix:
-        Linux_Node16:
-          image: ubuntu-24.04
-          nodeVersion: '16'
-          smokeArgs: ''
         Linux_Node20:
           image: ubuntu-24.04
           nodeVersion: '20'
@@ -19,10 +15,6 @@ stages:
           image: ubuntu-24.04
           nodeVersion: '24'
           smokeArgs: '--integration'
-        Windows_Node16:
-          image: windows-2022
-          nodeVersion: '16'
-          smokeArgs: ''
         Windows_Node20:
           image: windows-2022
           nodeVersion: '20'

@@ -23,7 +23,7 @@
   },
   "homepage": "https://github.com/JReleaser/jreleaser-azure-devops-extension#readme",
   "devDependencies": {
-    "@types/node": "20.19.43",
+    "@types/node": "24.19.5",
     "@xmldom/xmldom": "0.9.12",
     "adm-zip": "0.7.2",
     "prettier": "2.8.4",

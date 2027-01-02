@@ -6,7 +6,7 @@
   "author": "JReleaser",
   "helpMarkDown": "Installs the standalone JReleaser distribution and adds it to PATH for subsequent tasks.",
   "category": "Tool",
-  "minimumAgentVersion": "2.206.1",
+  "minimumAgentVersion": "3.232.1",
   "version": {
     "Major": "0",
     "Minor": "0",
@@ -37,10 +37,6 @@
       "argumentFormat": ""
     },
     "Node20_1": {
-      "target": "./dist/installer.js",
-      "argumentFormat": ""
-    },
-    "Node16": {
       "target": "./dist/installer.js",
       "argumentFormat": ""
     }

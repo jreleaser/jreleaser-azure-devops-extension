@@ -16,6 +16,10 @@ Install the [JReleaser extension](https://marketplace.visualstudio.com/items?ite
 in your Azure DevOps organization. The Installer needs GitHub access to resolve `latest` or download an uncached version.
 If `jreleaser` is already on the agent's `PATH`, you can skip the Installer.
 
+Both tasks require Azure Pipelines agent 3.232.1 or later with a compatible Node.js task runner.
+Use Node 24. The Node 20 runner remains available for older agents that include it.
+Agents with only the Node 16 runner must be upgraded.
+
 ## Quick Start
 
 To check the installation without publishing a release, save this minimal `jreleaser.yml` in your repository root
@@ -479,7 +483,7 @@ Use these values in the `command` input. See the [CLI compatibility matrix](http
 The existing Azure Build pipeline and the manual release pipeline share the same build and test stages:
 
 - `Build` installs locked dependencies with `npm ci`, runs both task test suites, and runs the package smoke regression tests against the assembled task artifacts. It then creates one VSIX.
-- `Test` downloads that same VSIX on Ubuntu 24.04 and Windows Server 2022, with Node 16, 20, and 24. Each job verifies installation, checksums, cache reuse, executable paths, and Invoker success/failure using JReleaser 1.27.0. Logs are saved as `Smoke-<OS>-Node<version>-<JobId>` pipeline artifacts so reruns preserve each attempt's logs without name collisions.
+- `Test` downloads that same VSIX on Ubuntu 24.04 and Windows Server 2022, with Node 20 and 24. Each job verifies installation, checksums, cache reuse, executable paths, and Invoker success/failure using JReleaser 1.27.0. Logs are saved as `Smoke-<OS>-Node<version>-<JobId>` pipeline artifacts so reruns preserve each attempt's logs without name collisions.
 - Both Node 24 jobs run `config` and `fullRelease` (dry run) with a configuration file in a subdirectory of a temporary Git checkout. They verify that the report stays at the repository root and exports the expected commit and project version.
 - They also verify the checksum of a nested artifact when JVM options, an argument file, or combined short options select its base directory.
 - The Node 24 jobs also run `config --assembly` outside the checkout. They check custom output paths, confirm that unchanged reports and failed commands produce no variables, and check where `init`, `template generate`, and `template eval` write files.
@@ -497,9 +501,9 @@ npm --prefix tasks/JReleaserTask ci
 npm run test:smoke
 ```
 
-The build compiles the TypeScript scripts once and shares the two smoke scripts with all six test jobs.
+The build compiles the TypeScript scripts once and shares the two smoke scripts with all four test jobs.
 To test an unpacked VSIX locally, run `npm ci` and `npm run build:scripts` at the repository root with Node 24
-if you skipped the regression tests. Then use Node 16, 20, or 24 to run the compiled script.
+if you skipped the regression tests. Then use Node 20 or 24 to run the compiled script.
 It defaults to JReleaser 1.27.0. Pass a version as the third argument to check another release.
 Append `--integration` to include the Node 24 jobs' additional checks.
 The integration checks require Git and a local checkout of this repository. They copy its current HEAD into a
